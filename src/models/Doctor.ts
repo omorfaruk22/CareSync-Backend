@@ -13,6 +13,7 @@ const schema = new Schema({
   experience: { type: Number, default: 0, min: 0, max: 100 },
   verification: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending', index: true },
   averageRating: { type: Number, default: 0, min: 0, max: 5 },
+  scheduleVersion: { type: Number, default: 0, select: false },
   reviewCount: { type: Number, default: 0, min: 0 },
 }, { timestamps: true });
 schema.index({ verification: 1, department: 1, consultationFee: 1 });
