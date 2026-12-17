@@ -35,7 +35,7 @@ appointmentRoutes.post('/:id/cancel', authorize('User'), asyncHandler(async (req
   const reason = z.object({ reason: z.string().max(1000).optional() }).strict().parse(req.body).reason;
   const session = await mongoose.startSession(); let result: unknown;
   try { await session.withTransaction(async () => {
-    const appointment = await Appointment.findOneAndUpdate({ _id: id.parse(req.params.id), patient: req.identity!.id, status: 'Pending', paymentStatus: 'Unpaid' }, { status: 'Cancelled', cancelledAt: new Date(), cancellationReason: reason }, { new: true, session });
+    const appointment = await Appointment.findOneAndUpdate({ _id: id.parse(req.params.id), patient: req.identity!.id, status: 'Pending', paymentStatus: 'Unpaid', paymentLocked: { $ne: true } }, { status: 'Cancelled', cancelledAt: new Date(), cancellationReason: reason }, { new: true, session });
     if (!appointment) throw new HttpError(409, 'Pending unpaid appointment not found or cannot be cancelled');
     await Slot.updateOne({ _id: appointment.slot, status: 'reserved' }, { status: 'available' }, { session }); result = appointment;
   }); } finally { await session.endSession(); } return ok(res, result, 'Appointment cancelled');

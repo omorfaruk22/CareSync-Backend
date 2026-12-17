@@ -9,6 +9,7 @@ const schema = new Schema({
   paymentStatus: { type: String, enum: ['Paid','Unpaid'], default: 'Unpaid' },
   status: { type: String, enum: ['Pending','Confirmed','In-Progress','Completed','Cancelled'], default: 'Pending' },
   bookingReference: { type: String, required: true, unique: true },
+  paymentLocked: { type: Boolean, default: false },
   attended: { type: Boolean, default: false }, cancellationReason: { type: String, maxlength: 1000 }, cancelledAt: Date,
 }, { timestamps: true });
 // Exactly one live reservation per slot, regardless of concurrent writers.
