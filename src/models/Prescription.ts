@@ -1,0 +1,3 @@
+import { Schema, model } from 'mongoose';
+const schema = new Schema({ patient: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true }, doctor: { type: Schema.Types.ObjectId, ref: 'Doctor', required: true }, appointment: { type: Schema.Types.ObjectId, ref: 'Appointment', required: true, unique: true }, details: { type: String, required: true, maxlength: 10000 }, medicationInstructions: { type: String, default: '', maxlength: 10000 }, consultationNotes: { type: String, default: '', maxlength: 10000 }, issuedAt: Date }, { timestamps: true });
+export const Prescription = model('Prescription', schema);
