@@ -4,6 +4,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { z } from 'zod';
 import { authenticate, authorize } from '../../middlewares/auth';
 import { Department } from '../../models/Department';
+import { Slot } from '../../models/Slot';
 import { Doctor } from '../../models/Doctor';
 import { asyncHandler, HttpError, ok } from '../../utils/http';
 export const aiRoutes = Router();
@@ -24,7 +25,8 @@ aiRoutes.post('/triage', authenticate, authorize('User'), rateLimit({ windowMs: 
   let result: z.infer<typeof output>;
   try { result = output.parse(JSON.parse(raw || '')); } catch { throw new HttpError(502, 'AI service returned an invalid response'); }
   const selected = departments.filter(d => result.departments.some(n => n.toLowerCase() === d.name.toLowerCase()));
-  const specialists = await Doctor.find({ department: { $in: selected.map(d => d._id) }, verification: 'verified' }).select('professionalName department location consultationFee averageRating').sort({ averageRating: -1 }).limit(6);
+  const availableDoctorIds = await Slot.distinct('doctor', { status: 'available', startAt: { $gt: new Date() } });
+  const specialists = await Doctor.find({ _id: { $in: availableDoctorIds }, department: { $in: selected.map(d => d._id) }, verification: 'verified' }).select('professionalName department location consultationFee averageRating').sort({ averageRating: -1 }).limit(6);
   return ok(res, { guidance: result.guidance, emergency: result.emergency, departments: selected.map(d => d.name), specialists, disclaimer });
 }));
 const output = z.object({ guidance: z.string().min(1).max(5000), departments: z.array(z.string().max(100)).max(10), emergency: z.boolean() });

@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate, authorize } from '../../middlewares/auth';
+import { Appointment } from '../../models/Appointment';
+import { Payment } from '../../models/Payment';
 import { Ticket } from '../../models/Ticket';
 import { User } from '../../models/User';
 import { Doctor } from '../../models/Doctor';
@@ -35,3 +37,6 @@ adminRoutes.patch('/clinics/:id', asyncHandler(async (req, res) => { const item 
 
 adminRoutes.get('/tickets', asyncHandler(async (_req, res) => ok(res, await Ticket.find().sort({ createdAt: -1 }).limit(100))));
 adminRoutes.patch('/tickets/:id', asyncHandler(async (req, res) => { const { status } = z.object({ status: z.enum(['open', 'in-progress', 'closed']) }).strict().parse(req.body); const ticket = await Ticket.findByIdAndUpdate(req.params.id, { status }, { new: true, runValidators: true }); if (!ticket) throw new HttpError(404, 'Ticket not found'); return ok(res, ticket); }));
+
+adminRoutes.get('/appointments', asyncHandler(async (_req, res) => ok(res, await Appointment.find().sort({ createdAt: -1 }).limit(500))));
+adminRoutes.get('/payments', asyncHandler(async (_req, res) => ok(res, await Payment.find().sort({ createdAt: -1 }).limit(500))));

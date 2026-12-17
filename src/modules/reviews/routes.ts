@@ -8,7 +8,7 @@ import { authenticate, authorize } from '../../middlewares/auth';
 import { asyncHandler, HttpError, ok } from '../../utils/http';
 export const reviewRoutes = Router();
 const id = z.string().regex(/^[a-f\d]{24}$/i);
-reviewRoutes.get('/doctor/:id', asyncHandler(async (req, res) => ok(res, await Review.find({ doctor: id.parse(req.params.id) }).select('-patient').sort({ createdAt: -1 }).limit(200))));
+reviewRoutes.get('/doctor/:id', asyncHandler(async (req, res) => ok(res, await Review.find({ doctor: id.parse(req.params.id) }).select('rating feedback createdAt').sort({ createdAt: -1 }).limit(200))));
 reviewRoutes.post('/', authenticate, authorize('User'), asyncHandler(async (req, res) => {
   const body = z.object({ appointmentId: id, rating: z.number().int().min(1).max(5), feedback: z.string().trim().min(1).max(3000) }).strict().parse(req.body);
   const session = await mongoose.startSession(); let result: unknown;
