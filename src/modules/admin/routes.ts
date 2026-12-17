@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { z } from 'zod';
 import { authenticate, authorize } from '../../middlewares/auth';
 import { Appointment } from '../../models/Appointment';
@@ -14,19 +15,37 @@ adminRoutes.use(authenticate, authorize('Admin'));
 adminRoutes.get('/doctor-applications', asyncHandler(async (_req, res) => ok(res, await Doctor.find({ verification: 'pending' }).select('+licenseDocuments').populate('user', 'name email status').populate('department'))));
 adminRoutes.patch('/doctors/:id/verification', asyncHandler(async (req, res) => {
   const { verification } = z.object({ verification: z.enum(['pending','verified','rejected']) }).strict().parse(req.body);
-  const doctor = await Doctor.findByIdAndUpdate(req.params.id, { verification }, { new: true, runValidators: true });
+  const session = await mongoose.startSession(); let result: unknown;
+  try { await session.withTransaction(async () => {
+    const doctor = await Doctor.findById(req.params.id).session(session);
+    if (!doctor) throw new HttpError(404, 'Doctor not found');
+    if (verification === 'verified' && !await User.exists({ _id: doctor.user, role: 'Operator', status: 'active' }).session(session)) throw new HttpError(409, 'Only an active operator can be verified');
+    doctor.verification = verification; await doctor.save({ session }); result = doctor;
+  }); } finally { await session.endSession(); }
+  return ok(res, result);
+}));
+// Clinic affiliation must be verified by an administrator, not self-asserted.
+adminRoutes.patch('/doctors/:id/clinic', asyncHandler(async (req, res) => {
+  const { clinicId } = z.object({ clinicId: z.string().regex(/^[a-f\d]{24}$/i).nullable() }).strict().parse(req.body);
+  if (clinicId && !await Clinic.exists({ _id: clinicId, active: true })) throw new HttpError(400, 'Active clinic required');
+  const update = clinicId ? { $set: { clinic: clinicId } } : { $unset: { clinic: 1 } };
+  const doctor = await Doctor.findByIdAndUpdate(req.params.id, update, { new: true });
   if (!doctor) throw new HttpError(404, 'Doctor not found');
-  return ok(res, doctor);
+  return ok(res, doctor, 'Clinic affiliation updated');
 }));
 adminRoutes.get('/users', asyncHandler(async (_req, res) => ok(res, await User.find().limit(100))));
 adminRoutes.patch('/users/:id', asyncHandler(async (req, res) => {
   const body = z.object({ status: z.enum(['active','suspended']).optional(), role: z.enum(['User','Operator','Admin']).optional() }).strict().refine(v => Object.keys(v).length > 0);
   const update = body.parse(req.body);
   if (req.identity!.id === req.params.id) throw new HttpError(403, 'Cannot change your own role or status');
-  const user = await User.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
-  if (!user) throw new HttpError(404, 'User not found');
-  if (update.status === 'suspended' || (update.role && update.role !== 'Operator')) await Doctor.updateOne({ user: user._id }, { verification: 'pending' });
-  return ok(res, user);
+  const session = await mongoose.startSession(); let result: unknown;
+  try { await session.withTransaction(async () => {
+    const user = await User.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true, session });
+    if (!user) throw new HttpError(404, 'User not found');
+    if (update.status === 'suspended' || (update.role && update.role !== 'Operator')) await Doctor.updateOne({ user: user._id }, { verification: 'pending' }, { session });
+    result = user;
+  }); } finally { await session.endSession(); }
+  return ok(res, result);
 }));
 const dep = z.object({ name: z.string().trim().min(1).max(100), description: z.string().max(2000).optional(), active: z.boolean().optional() }).strict();
 adminRoutes.post('/departments', asyncHandler(async (req, res) => ok(res, await Department.create(dep.parse(req.body)), 'Created', 201)));

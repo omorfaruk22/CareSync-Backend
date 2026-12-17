@@ -2,13 +2,12 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { Doctor } from '../../models/Doctor';
 import { Department } from '../../models/Department';
-import { Clinic } from '../../models/Clinic';
 import { authenticate, authorize } from '../../middlewares/auth';
 import { asyncHandler, HttpError, ok } from '../../utils/http';
 
 export const doctorRoutes = Router();
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
-const profile = z.object({ professionalName: z.string().trim().min(1).max(120), department: objectId, qualifications: z.array(z.string().min(1).max(200)).max(20), registrationNumber: z.string().min(1).max(100), licenseDocuments: z.array(z.string().url().max(2048)).max(20), clinic: objectId.optional(), location: z.string().trim().min(1).max(200), consultationFee: z.number().min(0).max(10000000), biography: z.string().max(5000).optional(), experience: z.number().min(0).max(100).optional() }).strict();
+const profile = z.object({ professionalName: z.string().trim().min(1).max(120), department: objectId, qualifications: z.array(z.string().min(1).max(200)).max(20), registrationNumber: z.string().min(1).max(100), licenseDocuments: z.array(z.string().url().max(2048)).min(1).max(20), location: z.string().trim().min(1).max(200), consultationFee: z.number().min(0).max(10000000), biography: z.string().max(5000).optional(), experience: z.number().min(0).max(100).optional() }).strict();
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 doctorRoutes.get('/', asyncHandler(async (req, res) => {
   const query = z.object({ department: objectId.optional(), location: z.string().trim().min(1).max(100).optional(), search: z.string().trim().min(1).max(100).optional(), minFee: z.coerce.number().min(0).optional(), maxFee: z.coerce.number().min(0).optional(), page: z.coerce.number().int().min(1).max(100000).default(1), limit: z.coerce.number().int().min(1).max(100).default(10), sort: z.enum(['rating','fee_asc','fee_desc','name','newest']).default('rating') }).strict().parse(req.query);
@@ -25,14 +24,12 @@ doctorRoutes.get('/', asyncHandler(async (req, res) => {
 doctorRoutes.post('/', authenticate, authorize('Operator'), asyncHandler(async (req, res) => {
   const body = profile.parse(req.body);
   if (!await Department.exists({ _id: body.department, active: true })) throw new HttpError(400, 'Active department required');
-  if (body.clinic && !await Clinic.exists({ _id: body.clinic, active: true })) throw new HttpError(400, 'Active clinic required');
   const doctor = await Doctor.create({ ...body, user: req.identity!.id });
   return ok(res, { id: doctor._id, verification: doctor.verification }, 'Doctor application submitted', 201);
 }));
 doctorRoutes.patch('/me', authenticate, authorize('Operator'), asyncHandler(async (req, res) => {
   const body = profile.partial().parse(req.body);
   if (body.department && !await Department.exists({ _id: body.department, active: true })) throw new HttpError(400, 'Active department required');
-  if (body.clinic && !await Clinic.exists({ _id: body.clinic, active: true })) throw new HttpError(400, 'Active clinic required');
   // Changes require renewed review; never permit self-verification.
   const doctor = await Doctor.findOneAndUpdate({ user: req.identity!.id }, { ...body, verification: 'pending' }, { new: true, runValidators: true });
   if (!doctor) throw new HttpError(404, 'Doctor profile not found');

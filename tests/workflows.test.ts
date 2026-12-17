@@ -8,7 +8,7 @@ process.env.CLIENT_URL = 'https://caresync-health.vercel.app';
 let app: typeof import('../src/app').app;
 let User: typeof import('../src/models/User').User;
 beforeAll(async () => { ({ app } = await import('../src/app')); ({ User } = await import('../src/models/User')); });
-afterEach(() => { vi.restoreAllMocks(); delete process.env.GEMINI_API_KEY; delete process.env.SSLCOMMERZ_STORE_ID; delete process.env.SSLCOMMERZ_STORE_PASSWORD; delete process.env.API_BASE_URL; });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); delete process.env.GEMINI_API_KEY; delete process.env.SSLCOMMERZ_STORE_ID; delete process.env.SSLCOMMERZ_STORE_PASSWORD; delete process.env.API_BASE_URL; });
 const id = '507f1f77bcf86cd799439011';
 const token = jwt.sign({}, process.env.JWT_SECRET!, { subject: id, expiresIn: '1h', algorithm: 'HS256' });
 function asRole(role: string) { vi.spyOn(User, 'findById').mockResolvedValue({ _id: id, role, status: 'active' } as never); }
@@ -22,4 +22,28 @@ describe('workflow access and gateway boundaries', () => {
   it('does not accept a success callback without validation id', async () => { expect((await request(app).post('/api/payments/success').send({ tran_id: 'fake' })).status).toBe(400); });
   it('cannot initialize payments without gateway config', async () => { asRole('User'); expect((await request(app).post('/api/payments/initialize').set('Authorization', `Bearer ${token}`).send({ appointmentId: id })).status).toBe(503); });
   it('fails closed when AI has no credentials', async () => { asRole('User'); expect((await request(app).post('/api/ai/triage').set('Authorization', `Bearer ${token}`).send({ question: 'I feel unwell' })).status).toBe(503); });
+  it('sends emergency guidance without requiring an AI provider', async () => {
+    asRole('User');
+    const response = await request(app).post('/api/ai/triage').set('Authorization', `Bearer ${token}`).send({ question: 'I have severe chest pain' });
+    expect(response.status).toBe(200); expect(response.body.data.emergency).toBe(true);
+    expect(response.body.data.guidance).toMatch(/emergency/i);
+  });
+  it('rejects a self-asserted clinic when applying as an operator', async () => {
+    asRole('Operator');
+    const body = { professionalName: 'Doctor', department: id, qualifications: ['MD'], registrationNumber: '123', licenseDocuments: ['https://example.com/license'], location: 'Dhaka', consultationFee: 500, clinic: id };
+    const response = await request(app).post('/api/doctors').set('Authorization', `Bearer ${token}`).send(body);
+    expect(response.status).toBe(400);
+  });
+  it('rejects a gateway response that is not validated', async () => {
+    process.env.SSLCOMMERZ_STORE_ID = 'test'; process.env.SSLCOMMERZ_STORE_PASSWORD = 'test'; process.env.API_BASE_URL = 'https://api.example.test';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: 'FAILED', val_id: 'fake', tran_id: 'fake', currency_type: 'BDT' }) }));
+    const response = await request(app).post('/api/payments/success').send({ val_id: 'fake' });
+    expect(response.status).toBe(400);
+  });
+  it('only permits administrators to reconcile payments', async () => {
+    asRole('User');
+    const response = await request(app).post('/api/payments/reconcile').set('Authorization', `Bearer ${token}`).send({ transactionId: '0a24e194-256d-4e18-aad4-23df451805ee' });
+    expect(response.status).toBe(403);
+  });
+
 });
