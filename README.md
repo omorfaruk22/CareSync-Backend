@@ -16,9 +16,9 @@ CareSync is an Express/TypeScript API for a specialist booking and telehealth pl
 
 **Do not deploy for real use.** MongoDB transactions, concurrency protection, Google OAuth, SSLCommerz and Gemini have not been tested against real services. End-to-end and adversarial tests, production security and medical-privacy review, consent policy, audit logging, retention controls, backup/recovery, and complete OpenAPI schemas are still required. The healthcare assistant is not clinically validated; an LLM can produce incorrect or unsafe advice.
 
-Payments: unsuccessful or ambiguous gateway initialization and fail/cancel callbacks deliberately keep appointments locked to avoid releasing a slot after a potentially successful payment. **There is no implemented administrative reconciliation/unlock or refund workflow**, no browser success/fail redirect, no automatic expiry of unpaid reservations, and no full provider IPN workflow. Consequently users may be unable to retry or cancel and this is not a complete payment flow. Integrations require real sandbox verification, including callback fields, currency, numerical rounding, and duplicate/replay behavior.
+Payments: an uncertain or unreachable gateway deliberately keeps the appointment locked. An administrator can query the provider via `POST /api/payments/reconcile` with `{ "transactionId": "..." }`; only a provider-confirmed terminal failure unlocks it, and a provider-confirmed success is independently validated. A patient can retry after a verified terminal failure; old attempts remain in history. Browser callbacks redirect to `/payment/success`, `/payment/failure`, or `/payment/cancel` on `CLIENT_URL` (the frontend must implement these pages). An IPN endpoint is present. **There is no automated refund or automatic expiration of unpaid reservations.** Unknown gateway states require manual provider investigation, and sandbox verification of callback and inquiry formats, retry behavior, race conditions, currency and refunds remains essential.
 
-Other gaps include independently verified clinic affiliation, strict consent/time bounds for access to a patient's history, admin verification/account changes in a single transaction, detailed patient history beyond symptom logs, complete doctor/account suspension semantics, real integration test data/credentials, full role and ownership tests, and production-ready documentation. Do not interpret a green unit test run as proof of production readiness. No deployment or full assignment compliance is claimed.
+Other gaps include an auditable workflow for independently verifying clinic affiliations and credentials, detailed patient history beyond symptom logs and issued prescriptions, comprehensive account suspension semantics, real integration test data/credentials, full role and ownership tests, and complete production-ready documentation. Do not interpret a green unit test run as proof of production readiness. No deployment or full assignment compliance is claimed.
 
 ## Setup
 
@@ -29,7 +29,7 @@ Requirements: Node.js 20+, npm and a MongoDB **replica set** (Atlas supports tra
 3. Run `npm run dev`. Run `npm run build` and `npm start` for a compiled build. `/health` checks process liveness, not database readiness.
 4. Run `npm test` for mocked tests. Two concurrency tests are skipped without `MONGODB_TEST_URI`. To run them, set this variable to a **dedicated disposable replica-set test database** and run `npm test`; the tests insert and delete their own data. They were not run here.
 
-To enable Google login, set `GOOGLE_CLIENT_ID`; the frontend sends its Google ID token in `{ "credential": "..." }` to `POST /api/auth/google`. Email accounts are not automatically linked; Google sign-in currently creates a patient account.
+To enable Google login, set `GOOGLE_CLIENT_ID`; the frontend sends its Google ID token in `{ "credential": "..." }` to `POST /api/auth/google`. Email accounts are not automatically linked. For a new Google account, optional `role` can be `User` or `Operator`; a supplied role never changes an existing account.
 
 ## Assignment demonstration admin
 
@@ -40,21 +40,23 @@ For a **local assignment-only database**, set `SEED_ADMIN_EMAIL=admin@caresync.c
 Bearer JWT is required except for auth, public directory, reviews, contact and payment callbacks. Responses use `{ success, message, data }` or `{ success, message }` with validation errors when appropriate. See `/docs` for the **partial** route reference.
 
 - Auth/profile: `/api/auth/{register,login,google}`, `/api/users/me`.
-- Public directory: `/api/doctors`, `/api/departments`, `/api/clinics`. Doctor filters include `department` (ID), `location`, `search`, `minFee`, `maxFee`, `sort`, `page`, `limit`. A doctor application is created at `POST /api/doctors`.
+- Public directory: `/api/doctors`, `/api/departments`, `/api/clinics`. Doctor filters include `department` (ID), `location`, `search`, `minFee`, `maxFee`, `sort`, `page`, `limit`. A doctor application is created at `POST /api/doctors`. An admin assigns clinic affiliations via `PATCH /api/admin/doctors/:id/clinic`; operators cannot self-assign a clinic. Previously created slots retain their original clinic snapshot.
 - Slots: `GET /api/slots/available?doctor=<id>`, `GET /api/slots/mine`, `POST /api/slots`, `PATCH/DELETE /api/slots/:id`. Slot creation takes `{ startAt, endAt, fee, mode }`; timestamps must be ISO-8601 with timezone. The server derives doctor and clinic; times are stored in UTC.
 - Appointments: `POST /api/appointments` with `{ slotId, doctorId }`, `GET /api/appointments/mine`, `/queue`, `/:id`, `POST /:id/cancel`, `PATCH /:id/progress`. Unpaid bookings start Pending; paid confirmed consultations can move to In-Progress then Completed. No automatic hold expiration currently exists.
-- Medical records: `POST /api/records/symptoms`, `GET /api/records/symptoms/me`, `GET /api/records/patients/:patientId/symptoms`. A doctor must have a confirmed, in-progress or completed appointment with the patient. This current broad access policy requires consent/privacy review before use.
+- Medical records: `POST /api/records/symptoms`, `GET /api/records/symptoms/me`, `GET /api/records/patients/:patientId/symptoms`. A patient can set or revoke consent via `PATCH /api/appointments/:id/history-consent` with `{ "shareHistory": true }` or `false`. An operator can access symptoms and issued prescription history at `/api/records/patients/:patientId/history` only with consent for a confirmed, in-progress or completed consultation between seven days ahead and 30 days ago. This policy still requires privacy and clinical review before use.
 - Prescriptions: `POST /api/prescriptions`, `POST /api/prescriptions/:id/issue`, `GET /api/prescriptions/mine`, `GET /api/prescriptions/:id`, `GET /api/prescriptions/:id/notes/download`.
 - Reviews: `POST /api/reviews`, `GET /api/reviews/doctor/:id`. Analytics: `/api/analytics/operator`, `/api/analytics/admin`.
-- Payments: `POST /api/payments/initialize` with `{ appointmentId }`, provider callbacks `/api/payments/{success,fail,cancel}`, `/api/payments/mine`, `/api/payments/:id/receipt`.
+- Payments: `POST /api/payments/initialize` with `{ appointmentId }`, provider callbacks `/api/payments/{success,fail,cancel,ipn}`, `/api/payments/mine`, `/api/payments/:id/receipt`.
 - AI: `POST /api/ai/triage` with `{ question }`. The request is sent to Gemini; it is not stored by the application, but the provider's own data policies apply. Never submit sensitive information without proper consent and safeguards.
 - Support: `POST /api/contact`. Admin routes under `/api/admin` manage doctor verification, users, departments, clinics, tickets, appointments and payment listings.
 
 ## Payment sandbox and AI configuration
 
+If upgrading an existing database from the previous payment schema, stop all API instances, back up the database, then run `npm run migrate:payments` before deploying the new code. The migration backfills active attempts and replaces the original unique appointment index with a partial unique index; resolve any duplicate/conflicting data and verify the index before restarting traffic. Do not run schema migrations concurrently with the app.
+
 Set `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_IS_LIVE=false` and public `API_BASE_URL` to the backend origin. SSLCommerz must be able to reach the callback URLs. Test with actual sandbox credentials before relying on any result. Gateway secrets stay on the server. The success handler checks the provider validation response and amount before confirming an appointment; a frontend redirect alone cannot mark it paid.
 
-Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` to enable AI. The server supplies the key to the provider. The model must support JSON structured output; configure a currently supported Gemini model.
+Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` to enable AI. The server supplies the key to the provider. The model must support JSON structured output; configure a currently supported Gemini model. A limited non-exhaustive emergency keyword rule bypasses the model for obvious urgent symptoms; failure to match does not mean a situation is safe.
 
 ## Future Render deployment
 
