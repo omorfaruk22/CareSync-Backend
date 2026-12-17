@@ -1,54 +1,61 @@
 # CareSync Backend
 
-A work-in-progress Express/TypeScript API for the CareSync specialist directory and healthcare booking platform. The intended frontend is https://caresync-health.vercel.app. **This is not a complete implementation and must not be deployed for real patient or payment data.** No live backend deployment has been verified.
+CareSync is an Express/TypeScript API for a specialist booking and telehealth platform. The intended frontend is https://caresync-health.vercel.app. **Work remains: this implementation is not production-ready and must not be used with real patient or payment data.** No backend deployment has been verified.
 
-## Current capabilities
+## Implemented so far
 
-- Patient and operator registration with bcrypt password hashes; JWT bearer login and Google ID-token verification.
-- Session lookup against the database on each authenticated request, account suspension checks and admin role checks.
-- Personal profile reads/updates with strict allowlisted fields.
-- Doctor applications, administrative verification, verified specialist directory with compound filters, sorting, `.skip()`/`.limit()` and pagination metadata.
-- Basic department and clinic administration and public listings.
-- Contact ticket submission and administrator ticket management.
-- Helmet, CORS, rate limits, Zod input validation, centralized error handling and a process health endpoint.
-- Initial API reference at `/docs` (partial, not a complete contract).
+- Patient/operator registration, bcrypt password hashing, JWT sessions, Google ID-token login, role checks and user profile management.
+- Doctor applications and verification, departments, clinics, compound doctor search and server-side pagination.
+- Operator slots and patient reservations using MongoDB transactions, overlap checks and an atomic slot reservation; patient cancellation and paid appointment progress.
+- Symptom logs, operator consultation access, prescription drafts/issuance and consultation note downloads, completed-appointment reviews.
+- Operator and admin aggregation analytics, contact tickets, admin appointment and payment listings.
+- SSLCommerz initialization and server-side payment validation code, payment histories and receipt data; Gemini triage integration with a disclaimer and rate limits.
+- Helmet, CORS, validation, rate limits, central error handling, `/health`, and an incomplete Swagger reference at `/docs`.
 
-## Important missing work
+## Important limitations and unfinished work
 
-Slots and schedule collision prevention, appointments, atomic double-booking prevention, payments and SSLCommerz verification, medical history, prescriptions, reviews, AI assistant, analytics, transaction audits, comprehensive OpenAPI request/response schemas, and integration/concurrency tests are **not implemented**. OAuth, database, deployment, and all external services have not been tested with real credentials. Doctor/clinic affiliations are not independently verified. Suspended-account and role-change verification resets are not transactional. Security, privacy, availability, indexes and operational controls need independent review before any production use. This project does not yet meet the assignment's complete backend requirements or the requested 12 server commits.
+**Do not deploy for real use.** MongoDB transactions, concurrency protection, Google OAuth, SSLCommerz and Gemini have not been tested against real services. End-to-end and adversarial tests, production security and medical-privacy review, consent policy, audit logging, retention controls, backup/recovery, and complete OpenAPI schemas are still required. The healthcare assistant is not clinically validated; an LLM can produce incorrect or unsafe advice.
 
-## Stack
+Payments: unsuccessful or ambiguous gateway initialization and fail/cancel callbacks deliberately keep appointments locked to avoid releasing a slot after a potentially successful payment. **There is no implemented administrative reconciliation/unlock or refund workflow**, no browser success/fail redirect, no automatic expiry of unpaid reservations, and no full provider IPN workflow. Consequently users may be unable to retry or cancel and this is not a complete payment flow. Integrations require real sandbox verification, including callback fields, currency, numerical rounding, and duplicate/replay behavior.
 
-Node.js 20+, Express, TypeScript, MongoDB/Mongoose, bcryptjs, JWT, Google Auth Library, Zod, Helmet, CORS, express-rate-limit, Swagger UI and Vitest.
+Other gaps include independently verified clinic affiliation, strict consent/time bounds for access to a patient's history, admin verification/account changes in a single transaction, detailed patient history beyond symptom logs, complete doctor/account suspension semantics, real integration test data/credentials, full role and ownership tests, and production-ready documentation. Do not interpret a green unit test run as proof of production readiness. No deployment or full assignment compliance is claimed.
 
-## Local setup
+## Setup
 
-1. Install Node.js 20+ and start MongoDB or provision an Atlas database. Allow your server network access to Atlas and create a database user with appropriate privileges.
-2. Run `npm ci`, copy `.env.example` to `.env`, and set `MONGODB_URI`, `CLIENT_URL`, and a random `JWT_SECRET` of at least 32 characters. Never commit `.env` or real credentials.
-3. Run `npm run dev`. The process listens on port 5000 by default; `GET /health` checks the process, not database readiness.
-4. Run `npm run build` and `npm start` for a production-style build, and `npm test` for the current mocked security tests.
+Requirements: Node.js 20+, npm and a MongoDB **replica set** (Atlas supports transactions). A standalone MongoDB instance cannot run scheduling, booking, reviews or payment transactions.
 
-For Google login, set `GOOGLE_CLIENT_ID` to the client ID issued by Google. The frontend must obtain a Google ID token and send `{ "credential": "..." }` to `POST /api/auth/google`. Accounts with an already-registered email are not automatically linked. A Google login creates a patient account; operator onboarding is not yet supported through Google. Real OAuth verification requires a configured Google project and has not been tested here.
+1. Run `npm ci` and copy `.env.example` to `.env`.
+2. Set `MONGODB_URI`, `CLIENT_URL`, and a random `JWT_SECRET` of at least 32 characters. Set `PORT` if needed. Never commit credentials.
+3. Run `npm run dev`. Run `npm run build` and `npm start` for a compiled build. `/health` checks process liveness, not database readiness.
+4. Run `npm test` for mocked tests. Two concurrency tests are skipped without `MONGODB_TEST_URI`. To run them, set this variable to a **dedicated disposable replica-set test database** and run `npm test`; the tests insert and delete their own data. They were not run here.
 
-## Demonstration admin seed
+To enable Google login, set `GOOGLE_CLIENT_ID`; the frontend sends its Google ID token in `{ "credential": "..." }` to `POST /api/auth/google`. Email accounts are not automatically linked; Google sign-in currently creates a patient account.
 
-There is no public admin signup. For a **local assignment-only database**, set `SEED_ADMIN_EMAIL=admin@caresync.com` and `SEED_ADMIN_PASSWORD=Admin@1234` in your local environment and run `npm run seed`. The script refuses to overwrite an existing account and creates the six required departments. Do not use these public demo credentials in production. In production, the seed requires a password of at least 12 characters. Remove seed credentials after use. No patient or doctor demo accounts have been created; register them explicitly if needed. This seed was not run in this environment.
+## Assignment demonstration admin
 
-## API and authorization
+For a **local assignment-only database**, set `SEED_ADMIN_EMAIL=admin@caresync.com` and `SEED_ADMIN_PASSWORD=Admin@1234` and run `npm run seed`. The seed refuses to overwrite accounts and creates the six required departments. Do not use these published demo credentials in production. Production seeding requires a password of at least 12 characters. Remove seed credentials after use. No doctor or patient test accounts have been created; register those explicitly. The seed has not been run here.
 
-All responses use `{ success, message, data }` on success, and `{ success, message }` with validation details where applicable on errors. Pass `Authorization: Bearer <token>` on protected requests. Tokens are signed with HS256 and `JWT_EXPIRES_IN` (default `1d`); the frontend must choose secure storage and protect against XSS. The token is not a replacement for a production session lifecycle, refresh/revocation design, or audit log.
+## API summary
 
-- `POST /api/auth/register`, `/login`, `/google`
-- `GET/PATCH /api/users/me`, `GET /api/users/:id` (self/admin only)
-- `GET /api/doctors` (query: `department` ID, `location`, `search`, `minFee`, `maxFee`, `sort`, `page`, `limit`); `GET /api/doctors/:id`; `POST /api/doctors`; `PATCH /api/doctors/me` (operator).
-- `GET /api/departments`, `GET /api/departments/:id`, `GET /api/clinics`, `GET /api/clinics/:id`.
-- `POST /api/contact` creates a ticket; `/api/admin/tickets` lists tickets, `PATCH /api/admin/tickets/:id` updates status.
-- `/api/admin/doctor-applications`, `/api/admin/doctors/:id/verification`, `/api/admin/users`, `/api/admin/users/:id`, `/api/admin/departments`, `/api/admin/departments/:id`, `/api/admin/clinics`, `/api/admin/clinics/:id` require an Admin bearer token. Mutations use POST for creation and PATCH for updates.
+Bearer JWT is required except for auth, public directory, reviews, contact and payment callbacks. Responses use `{ success, message, data }` or `{ success, message }` with validation errors when appropriate. See `/docs` for the **partial** route reference.
 
-`GET /api/doctors` returns `{ doctors, pagination: { total, page, pageSize, totalPages } }` within `data`. Search values are escaped before use in MongoDB regexes. Only verified doctors appear in the public directory. Updating a doctor profile resets verification to pending. License URLs are visible to admins in application listings, but a private document-storage and access-control strategy is still required before use.
+- Auth/profile: `/api/auth/{register,login,google}`, `/api/users/me`.
+- Public directory: `/api/doctors`, `/api/departments`, `/api/clinics`. Doctor filters include `department` (ID), `location`, `search`, `minFee`, `maxFee`, `sort`, `page`, `limit`. A doctor application is created at `POST /api/doctors`.
+- Slots: `GET /api/slots/available?doctor=<id>`, `GET /api/slots/mine`, `POST /api/slots`, `PATCH/DELETE /api/slots/:id`. Slot creation takes `{ startAt, endAt, fee, mode }`; timestamps must be ISO-8601 with timezone. The server derives doctor and clinic; times are stored in UTC.
+- Appointments: `POST /api/appointments` with `{ slotId, doctorId }`, `GET /api/appointments/mine`, `/queue`, `/:id`, `POST /:id/cancel`, `PATCH /:id/progress`. Unpaid bookings start Pending; paid confirmed consultations can move to In-Progress then Completed. No automatic hold expiration currently exists.
+- Medical records: `POST /api/records/symptoms`, `GET /api/records/symptoms/me`, `GET /api/records/patients/:patientId/symptoms`. A doctor must have a confirmed, in-progress or completed appointment with the patient. This current broad access policy requires consent/privacy review before use.
+- Prescriptions: `POST /api/prescriptions`, `POST /api/prescriptions/:id/issue`, `GET /api/prescriptions/mine`, `GET /api/prescriptions/:id`, `GET /api/prescriptions/:id/notes/download`.
+- Reviews: `POST /api/reviews`, `GET /api/reviews/doctor/:id`. Analytics: `/api/analytics/operator`, `/api/analytics/admin`.
+- Payments: `POST /api/payments/initialize` with `{ appointmentId }`, provider callbacks `/api/payments/{success,fail,cancel}`, `/api/payments/mine`, `/api/payments/:id/receipt`.
+- AI: `POST /api/ai/triage` with `{ question }`. The request is sent to Gemini; it is not stored by the application, but the provider's own data policies apply. Never submit sensitive information without proper consent and safeguards.
+- Support: `POST /api/contact`. Admin routes under `/api/admin` manage doctor verification, users, departments, clinics, tickets, appointments and payment listings.
 
-## Payments, AI and Render
+## Payment sandbox and AI configuration
 
-SSLCommerz and AI configuration keys appear in `.env.example` to document planned integrations only; setting them does **not** enable any payment or AI functionality. Sandbox setup and callback endpoints must be implemented and verified with the payment provider before use; never trust a browser redirect as payment proof. AI must include emergency escalation and safety controls before use.
+Set `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_IS_LIVE=false` and public `API_BASE_URL` to the backend origin. SSLCommerz must be able to reach the callback URLs. Test with actual sandbox credentials before relying on any result. Gateway secrets stay on the server. The success handler checks the provider validation response and amount before confirming an appointment; a frontend redirect alone cannot mark it paid.
 
-For future Render deployment, configure build command `npm ci && npm run build`, start command `npm start`, health check path `/health`, Atlas access, secrets, and `CLIENT_URL` for the frontend origin. These instructions do not imply the deployment has been tested or is production-ready. No CORS, uptime, or 504 guarantees can be made without a real deployment and end-to-end tests.
+Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` to enable AI. The server supplies the key to the provider. The model must support JSON structured output; configure a currently supported Gemini model.
+
+## Future Render deployment
+
+Build command `npm ci && npm run build`, start command `npm start`, health path `/health`. Supply Atlas and other environment values in Render and set `CLIENT_URL` to the frontend origin. The public callback base must use HTTPS. Rate limiting currently uses in-memory storage and needs a shared store for multiple instances. No CORS, uptime or timeout guarantees are made without a real deployment and end-to-end tests.
