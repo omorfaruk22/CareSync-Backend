@@ -3,12 +3,12 @@ import { z } from 'zod';
 import { Doctor } from '../../models/Doctor';
 import { Department } from '../../models/Department';
 import { authenticate, authorize } from '../../middlewares/auth';
+import { escapeRegex } from '../../utils/regex';
 import { asyncHandler, HttpError, ok } from '../../utils/http';
 
 export const doctorRoutes = Router();
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
 const profile = z.object({ professionalName: z.string().trim().min(1).max(120), department: objectId, qualifications: z.array(z.string().min(1).max(200)).max(20), registrationNumber: z.string().min(1).max(100), licenseDocuments: z.array(z.string().url().max(2048)).min(1).max(20), location: z.string().trim().min(1).max(200), consultationFee: z.number().min(0).max(10000000), biography: z.string().max(5000).optional(), experience: z.number().min(0).max(100).optional() }).strict();
-const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 doctorRoutes.get('/', asyncHandler(async (req, res) => {
   const query = z.object({ department: objectId.optional(), location: z.string().trim().min(1).max(100).optional(), search: z.string().trim().min(1).max(100).optional(), minFee: z.coerce.number().min(0).optional(), maxFee: z.coerce.number().min(0).optional(), page: z.coerce.number().int().min(1).max(100000).default(1), limit: z.coerce.number().int().min(1).max(100).default(10), sort: z.enum(['rating','fee_asc','fee_desc','name','newest']).default('rating') }).strict().parse(req.query);
   if (query.minFee !== undefined && query.maxFee !== undefined && query.minFee > query.maxFee) throw new HttpError(400, 'Minimum fee cannot exceed maximum fee');
@@ -34,6 +34,11 @@ doctorRoutes.patch('/me', authenticate, authorize('Operator'), asyncHandler(asyn
   const doctor = await Doctor.findOneAndUpdate({ user: req.identity!.id }, { ...body, verification: 'pending' }, { new: true, runValidators: true });
   if (!doctor) throw new HttpError(404, 'Doctor profile not found');
   return ok(res, doctor, 'Profile updated and sent for review');
+}));
+doctorRoutes.get('/featured', asyncHandler(async (req, res) => {
+  const query = z.object({ limit: z.coerce.number().int().min(1).max(24).default(6) }).strict().parse(req.query);
+  const doctors = await Doctor.find({ verification: 'verified' }).populate('department', 'name').populate('clinic', 'name address').sort({ averageRating: -1, reviewCount: -1, _id: 1 }).limit(query.limit);
+  return ok(res, doctors);
 }));
 doctorRoutes.get('/:id', asyncHandler(async (req, res) => {
   const id = objectId.parse(req.params.id);

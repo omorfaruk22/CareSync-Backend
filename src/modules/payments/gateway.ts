@@ -12,7 +12,7 @@ export function gatewayConfig() {
   if (url.protocol !== 'https:' && process.env.NODE_ENV === 'production') throw new HttpError(503, 'HTTPS callback base required');
   return { store, password, base: url.origin };
 }
-async function providerGet(path: string, params: URLSearchParams): Promise<any> {
+export async function providerGet(path: string, params: URLSearchParams): Promise<any> {
   try {
     const response = await fetch(`${gatewayHost()}${path}?${params}`, { signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error('Gateway unavailable');
@@ -25,12 +25,13 @@ export async function verifyPayment(valId: string) {
   if (!['VALID', 'VALIDATED'].includes(data?.status) || typeof data.tran_id !== 'string' || data.currency_type !== 'BDT' || data.val_id !== valId) throw new HttpError(400, 'Gateway did not validate payment');
   const session = await mongoose.startSession(); let result: { transactionId: string; status: string } | undefined;
   try { await session.withTransaction(async () => {
-    const payment = await Payment.findOne({ transactionId: data.tran_id }).session(session);
+    const payment = await Payment.findOne({ transactionId: data.tran_id }).select('+bankTransactionId').session(session);
     if (!payment || !/^\d+(?:\.\d{1,2})?$/.test(String(data.amount)) || Math.round(Number(data.amount) * 100) !== Math.round(payment.amount * 100)) throw new HttpError(400, 'Payment details do not match');
-    if (payment.status === 'Paid') { result = { transactionId: payment.transactionId, status: 'Paid' }; return; }
+    if (payment.status === 'Paid') { if (!payment.bankTransactionId && typeof data.bank_tran_id === 'string' && data.bank_tran_id.length <= 80) { payment.bankTransactionId = data.bank_tran_id; await payment.save({ session }); } result = { transactionId: payment.transactionId, status: 'Paid' }; return; }
     if (!payment.active) throw new HttpError(409, 'Payment requires manual reconciliation');
     const appointment = await Appointment.findOneAndUpdate({ _id: payment.appointment, status: 'Pending', paymentStatus: 'Unpaid', paymentLocked: true }, { status: 'Confirmed', paymentStatus: 'Paid', paymentLocked: false }, { new: true, session });
     if (!appointment) throw new HttpError(409, 'Payment requires manual reconciliation');
+    if (typeof data.bank_tran_id === 'string' && data.bank_tran_id.length <= 80) payment.bankTransactionId = data.bank_tran_id;
     payment.status = 'Paid'; payment.gatewayState = 'verified'; payment.validationId = valId; payment.paidAt = new Date(); await payment.save({ session });
     result = { transactionId: payment.transactionId, status: 'Paid' };
   }); } finally { await session.endSession(); }
@@ -38,9 +39,12 @@ export async function verifyPayment(valId: string) {
 }
 /** Query the gateway, not the browser, for a transaction's terminal state. Unknown states stay locked. */
 export async function reconcilePayment(transactionId: string) {
-  const payment = await Payment.findOne({ transactionId });
+  const payment = await Payment.findOne({ transactionId }).select('+validationId +bankTransactionId');
   if (!payment) throw new HttpError(404, 'Payment not found');
-  if (payment.status === 'Paid') return { transactionId, status: 'Paid' };
+  if (payment.status === 'Paid') {
+    if (!payment.bankTransactionId && payment.validationId) return verifyPayment(String(payment.validationId));
+    return { transactionId, status: 'Paid' };
+  }
   if (!payment.active) return { transactionId, status: payment.gatewayState };
   const c = gatewayConfig();
   const data = await providerGet('/validator/api/merchantTransIDvalidationAPI.php', new URLSearchParams({ tran_id: transactionId, store_id: c.store, store_passwd: c.password, format: 'json', v: '1' }));

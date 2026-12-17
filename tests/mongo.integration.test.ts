@@ -47,4 +47,19 @@ describe.skipIf(!uri)('MongoDB transactional integration', () => {
     expect(responses.map(r => r.status).sort()).toEqual([201,409]);
     expect(await Appointment.countDocuments({ slot: slot!._id, status: 'Pending' })).toBe(1);
   }, 30000);
+  it('expires only unlocked unpaid reservations and releases their slots', async () => {
+    const { expireUnpaidReservations } = await import('../src/modules/appointments/expiry');
+    const startAt = new Date(Date.now() + 172800000), endAt = new Date(Date.now() + 176400000);
+    const slots = await Slot.create([
+      { doctor: doctor._id, doctorName: 'Test doctor', startAt, endAt, fee: 100, mode: 'Online', status: 'reserved' },
+      { doctor: doctor._id, doctorName: 'Test doctor', startAt, endAt, fee: 100, mode: 'Online', status: 'reserved' },
+    ]);
+    const past = new Date(Date.now() - 1000);
+    const appointments = await Appointment.create(slots.map((slot, index) => ({ patient: patients[index]._id, doctor: doctor._id, slot: slot._id, appointmentDate: startAt, mode: 'Online', amount: 100, bookingReference: randomUUID(), reservationExpiresAt: past, paymentLocked: index === 1 })));
+    await expireUnpaidReservations(new Date());
+    const expired = await Appointment.findById(appointments[0]._id); const locked = await Appointment.findById(appointments[1]._id);
+    expect(expired?.status).toBe('Cancelled'); expect(locked?.status).toBe('Pending');
+    expect((await Slot.findById(slots[0]._id))?.status).toBe('available'); expect((await Slot.findById(slots[1]._id))?.status).toBe('reserved');
+  }, 30000);
+
 });

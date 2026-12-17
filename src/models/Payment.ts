@@ -7,6 +7,7 @@ const schema = new Schema({
   active: { type: Boolean, default: true, required: true },
   status: { type: String, enum: ['Paid','Unpaid'], default: 'Unpaid' },
   gatewayState: { type: String, enum: ['initializing','initiated','failed','cancelled','verified'], default: 'initializing' },
+  bankTransactionId: { type: String, select: false },
   gatewayUrl: { type: String, select: false }, validationId: { type: String, select: false }, paidAt: Date,
 }, { timestamps: true });
 schema.index({ appointment: 1 }, { unique: true, partialFilterExpression: { active: true }, name: 'one_active_payment_per_appointment' });

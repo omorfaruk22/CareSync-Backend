@@ -46,4 +46,15 @@ describe('workflow access and gateway boundaries', () => {
     expect(response.status).toBe(403);
   });
 
+  it('does not allow patients to initiate refunds', async () => {
+    asRole('User');
+    const response = await request(app).post('/api/refunds').set('Authorization', `Bearer ${token}`).send({ paymentId: id, reason: 'test' });
+    expect(response.status).toBe(403);
+  });
+  it('does not let operators access patient refund histories', async () => {
+    asRole('Operator');
+    const response = await request(app).get('/api/refunds/mine').set('Authorization', `Bearer ${token}`);
+    expect(response.status).toBe(403);
+  });
+
 });
