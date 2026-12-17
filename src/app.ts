@@ -8,6 +8,7 @@ import rateLimit from 'express-rate-limit';
 import { env } from './config/env';
 import { authRoutes } from './modules/auth/routes';
 import { userRoutes } from './modules/users/routes';
+import { analyticsRoutes } from './modules/analytics/routes';
 import { recordRoutes } from './modules/records/routes';
 import { prescriptionRoutes } from './modules/prescriptions/routes';
 import { reviewRoutes } from './modules/reviews/routes';
@@ -33,6 +34,7 @@ app.get('/health', (_req, res) => res.json({ success: true, message: 'OK', data:
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false }), authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/analytics', analyticsRoutes);
 app.use('/api/records', recordRoutes);
 app.use('/api/prescriptions', prescriptionRoutes);
 app.use('/api/reviews', reviewRoutes);
