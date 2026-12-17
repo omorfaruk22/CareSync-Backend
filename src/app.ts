@@ -5,6 +5,10 @@ import rateLimit from 'express-rate-limit';
 import { env } from './config/env';
 import { authRoutes } from './modules/auth/routes';
 import { userRoutes } from './modules/users/routes';
+import { doctorRoutes } from './modules/doctors/routes';
+import { departmentRoutes } from './modules/departments/routes';
+import { clinicRoutes } from './modules/clinics/routes';
+import { adminRoutes } from './modules/admin/routes';
 import { errorHandler } from './utils/http';
 
 export const app = express();
@@ -18,5 +22,9 @@ app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeader
 app.get('/health', (_req, res) => res.json({ success: true, message: 'OK', data: null }));
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false }), authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/doctors', doctorRoutes);
+app.use('/api/departments', departmentRoutes);
+app.use('/api/clinics', clinicRoutes);
+app.use('/api/admin', adminRoutes);
 app.use((_req, res) => res.status(404).json({ success: false, message: 'Route not found' }));
 app.use(errorHandler);
