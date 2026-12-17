@@ -3,6 +3,8 @@ import { ZodError } from 'zod';
 export class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
 export const asyncHandler = (fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>): RequestHandler => (req, res, next) => { Promise.resolve(fn(req, res, next)).catch(next); };
 export const errorHandler = (err: any, _req: Request, res: Response, _next: NextFunction) => {
+  if (err?.type === 'entity.parse.failed') return res.status(400).json({ success: false, message: 'Invalid JSON' });
+  if (err?.type === 'entity.too.large') return res.status(413).json({ success: false, message: 'Request too large' });
   if (err instanceof ZodError) return res.status(400).json({ success: false, message: 'Invalid request', errors: err.flatten() });
   if (err instanceof HttpError) return res.status(err.status).json({ success: false, message: err.message });
   if (err?.code === 11000) return res.status(409).json({ success: false, message: 'A record with that value already exists' });

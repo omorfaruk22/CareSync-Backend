@@ -1,0 +1,16 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "CareSync API (partial)", "version": "0.1.0", "description": "Only implemented endpoints are documented. This API is not ready for real patient data."},
+  "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}}},
+  "paths": {
+    "/health": {"get": {"summary": "Health check", "responses": {"200": {"description": "Process is running"}}}},
+    "/api/auth/register": {"post": {"summary": "Register patient or operator", "responses": {"201": {"description": "Registered"}, "400": {"description": "Invalid input"}}}},
+    "/api/auth/login": {"post": {"summary": "Password login", "responses": {"200": {"description": "JWT issued"}, "401": {"description": "Invalid credentials"}}}},
+    "/api/auth/google": {"post": {"summary": "Login with Google ID token", "responses": {"200": {"description": "JWT issued"}, "401": {"description": "Invalid credential"}, "503": {"description": "Not configured"}}}},
+    "/api/users/me": {"get": {"summary": "Get own profile", "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Profile"}}}, "patch": {"summary": "Update own profile", "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Updated"}}}},
+    "/api/doctors": {"get": {"summary": "Search verified specialists", "parameters": [{"name": "department", "in": "query", "schema": {"type": "string"}}, {"name": "location", "in": "query", "schema": {"type": "string"}}, {"name": "search", "in": "query", "schema": {"type": "string"}}, {"name": "minFee", "in": "query", "schema": {"type": "number"}}, {"name": "maxFee", "in": "query", "schema": {"type": "number"}}, {"name": "sort", "in": "query", "schema": {"type": "string", "enum": ["rating", "fee_asc", "fee_desc", "name", "newest"]}}, {"name": "page", "in": "query", "schema": {"type": "integer"}}, {"name": "limit", "in": "query", "schema": {"type": "integer"}}], "responses": {"200": {"description": "Doctors and pagination"}}}, "post": {"summary": "Apply as a doctor", "security": [{"bearerAuth": []}], "responses": {"201": {"description": "Application submitted"}}}},
+    "/api/departments": {"get": {"summary": "List active departments", "responses": {"200": {"description": "Departments"}}}},
+    "/api/clinics": {"get": {"summary": "List active clinics", "responses": {"200": {"description": "Clinics"}}}},
+    "/api/admin/doctor-applications": {"get": {"summary": "List pending applications (admin only)", "security": [{"bearerAuth": []}], "responses": {"200": {"description": "Applications"}, "403": {"description": "Forbidden"}}}}
+  }
+}

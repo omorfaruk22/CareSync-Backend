@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate, authorize } from '../../middlewares/auth';
+import { Ticket } from '../../models/Ticket';
 import { User } from '../../models/User';
 import { Doctor } from '../../models/Doctor';
 import { Department } from '../../models/Department';
@@ -22,6 +23,7 @@ adminRoutes.patch('/users/:id', asyncHandler(async (req, res) => {
   if (req.identity!.id === req.params.id) throw new HttpError(403, 'Cannot change your own role or status');
   const user = await User.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
   if (!user) throw new HttpError(404, 'User not found');
+  if (update.status === 'suspended' || (update.role && update.role !== 'Operator')) await Doctor.updateOne({ user: user._id }, { verification: 'pending' });
   return ok(res, user);
 }));
 const dep = z.object({ name: z.string().trim().min(1).max(100), description: z.string().max(2000).optional(), active: z.boolean().optional() }).strict();
@@ -30,3 +32,6 @@ adminRoutes.patch('/departments/:id', asyncHandler(async (req, res) => { const i
 const clinic = z.object({ name: z.string().trim().min(1).max(160), address: z.string().min(1).max(500), contact: z.string().max(300).optional(), description: z.string().max(2000).optional(), active: z.boolean().optional() }).strict();
 adminRoutes.post('/clinics', asyncHandler(async (req, res) => ok(res, await Clinic.create(clinic.parse(req.body)), 'Created', 201)));
 adminRoutes.patch('/clinics/:id', asyncHandler(async (req, res) => { const item = await Clinic.findByIdAndUpdate(req.params.id, clinic.partial().parse(req.body), { new: true, runValidators: true }); if (!item) throw new HttpError(404, 'Clinic not found'); return ok(res, item); }));
+
+adminRoutes.get('/tickets', asyncHandler(async (_req, res) => ok(res, await Ticket.find().sort({ createdAt: -1 }).limit(100))));
+adminRoutes.patch('/tickets/:id', asyncHandler(async (req, res) => { const { status } = z.object({ status: z.enum(['open', 'in-progress', 'closed']) }).strict().parse(req.body); const ticket = await Ticket.findByIdAndUpdate(req.params.id, { status }, { new: true, runValidators: true }); if (!ticket) throw new HttpError(404, 'Ticket not found'); return ok(res, ticket); }));
