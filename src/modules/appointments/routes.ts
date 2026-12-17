@@ -26,6 +26,13 @@ appointmentRoutes.get('/queue', authorize('Operator'), asyncHandler(async (req, 
   const doctor = await Doctor.findOne({ user: req.identity!.id }); if (!doctor) throw new HttpError(404, 'Doctor not found');
   return ok(res, await Appointment.find({ doctor: doctor._id }).populate('patient', 'name').sort({ appointmentDate: 1 }).limit(500));
 }));
+// Consent belongs to the patient, is appointment-specific and may be revoked.
+appointmentRoutes.patch('/:id/history-consent', authorize('User'), asyncHandler(async (req, res) => {
+  const { shareHistory } = z.object({ shareHistory: z.boolean() }).strict().parse(req.body);
+  const appointment = await Appointment.findOneAndUpdate({ _id: id.parse(req.params.id), patient: req.identity!.id, status: { $in: ['Pending','Confirmed','In-Progress','Completed'] } }, { shareHistory }, { new: true });
+  if (!appointment) throw new HttpError(404, 'Appointment not found');
+  return ok(res, { id: appointment._id, shareHistory: appointment.shareHistory }, 'History consent updated');
+}));
 appointmentRoutes.get('/:id', asyncHandler(async (req, res) => {
   const appointment = await Appointment.findById(id.parse(req.params.id)); if (!appointment) throw new HttpError(404, 'Appointment not found');
   const owns = String(appointment.patient) === req.identity!.id || (req.identity!.role === 'Operator' && await Doctor.exists({ _id: appointment.doctor, user: req.identity!.id }));
