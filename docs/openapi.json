@@ -3,7 +3,7 @@
   "info": {
     "title": "CareSync API (partial)",
     "version": "0.1.0",
-    "description": "Partial reference: request and response schemas are not yet complete. Not ready for real patient data."
+    "description": "API reference for the implemented CareSync endpoints. External integrations and privacy/security controls require independent verification."
   },
   "components": {
     "securitySchemes": {
@@ -11,6 +11,26 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Success": {
+        "type": "object",
+        "required": [
+          "success",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        }
       }
     }
   },
@@ -20,9 +40,20 @@
         "summary": "Health check",
         "responses": {
           "200": {
-            "description": "Process is running"
+            "description": "Process is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "get_health",
+        "tags": [
+          "health"
+        ]
       }
     },
     "/api/auth/register": {
@@ -30,12 +61,66 @@
         "summary": "Register patient or operator",
         "responses": {
           "201": {
-            "description": "Registered"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 72,
+                    "description": "At least one uppercase and lowercase character; maximum 72 UTF-8 bytes."
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "User",
+                      "Operator"
+                    ]
+                  },
+                  "avatar": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "email",
+                  "password",
+                  "role"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_auth_register",
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/auth/login": {
@@ -43,12 +128,48 @@
         "summary": "Password login",
         "responses": {
           "200": {
-            "description": "JWT issued"
+            "description": "JWT issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "401": {
             "description": "Invalid credentials"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_auth_login",
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/auth/google": {
@@ -56,7 +177,14 @@
         "summary": "Login with Google ID token",
         "responses": {
           "200": {
-            "description": "JWT issued"
+            "description": "JWT issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "401": {
             "description": "Invalid credential"
@@ -64,7 +192,37 @@
           "503": {
             "description": "Not configured"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "credential": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "User",
+                      "Operator"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "credential"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_auth_google",
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/users/me": {
@@ -77,9 +235,20 @@
         ],
         "responses": {
           "200": {
-            "description": "Profile"
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "get_api_users_me",
+        "tags": [
+          "users"
+        ]
       },
       "patch": {
         "summary": "Update own profile",
@@ -90,9 +259,46 @@
         ],
         "responses": {
           "200": {
-            "description": "Updated"
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "bio": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "avatar": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_users_me",
+        "tags": [
+          "users"
+        ]
       }
     },
     "/api/doctors": {
@@ -165,9 +371,20 @@
         ],
         "responses": {
           "200": {
-            "description": "Doctors and pagination"
+            "description": "Doctors and pagination",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "get_api_doctors",
+        "tags": [
+          "doctors"
+        ]
       },
       "post": {
         "summary": "Apply as a doctor",
@@ -178,9 +395,81 @@
         ],
         "responses": {
           "201": {
-            "description": "Application submitted"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "professionalName": {
+                    "type": "string"
+                  },
+                  "department": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "507f1f77bcf86cd799439011"
+                  },
+                  "qualifications": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "registrationNumber": {
+                    "type": "string"
+                  },
+                  "licenseDocuments": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "minItems": 1
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "consultationFee": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "biography": {
+                    "type": "string"
+                  },
+                  "experience": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "professionalName",
+                  "department",
+                  "qualifications",
+                  "registrationNumber",
+                  "licenseDocuments",
+                  "location",
+                  "consultationFee"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_doctors",
+        "tags": [
+          "doctors"
+        ]
       }
     },
     "/api/departments": {
@@ -188,9 +477,20 @@
         "summary": "List active departments",
         "responses": {
           "200": {
-            "description": "Departments"
+            "description": "Departments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "get_api_departments",
+        "tags": [
+          "departments"
+        ]
       }
     },
     "/api/clinics": {
@@ -198,9 +498,20 @@
         "summary": "List active clinics",
         "responses": {
           "200": {
-            "description": "Clinics"
+            "description": "Clinics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "get_api_clinics",
+        "tags": [
+          "clinics"
+        ]
       }
     },
     "/api/admin/doctor-applications": {
@@ -213,12 +524,23 @@
         ],
         "responses": {
           "200": {
-            "description": "Applications"
+            "description": "Applications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "403": {
             "description": "Forbidden"
           }
-        }
+        },
+        "operationId": "get_api_admin_doctor_applications",
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/slots/available": {
@@ -226,7 +548,14 @@
         "summary": "List available slots for a doctor",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -245,6 +574,22 @@
           {
             "bearerAuth": []
           }
+        ],
+        "parameters": [
+          {
+            "name": "doctor",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ],
+        "operationId": "get_api_slots_available",
+        "tags": [
+          "slots"
         ]
       }
     },
@@ -253,7 +598,14 @@
         "summary": "List operator slots",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -272,6 +624,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_slots_mine",
+        "tags": [
+          "slots"
         ]
       }
     },
@@ -280,7 +636,14 @@
         "summary": "Create a slot",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -293,12 +656,65 @@
           },
           "409": {
             "description": "Conflict"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "bearerAuth": []
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO 8601 with timezone"
+                  },
+                  "endAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "fee": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "In-Person",
+                      "Online"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "startAt",
+                  "endAt",
+                  "fee",
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_slots",
+        "tags": [
+          "slots"
         ]
       }
     },
@@ -307,7 +723,14 @@
         "summary": "Replace slot details",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -333,16 +756,68 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO 8601 with timezone"
+                  },
+                  "endAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "fee": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "In-Person",
+                      "Online"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "startAt",
+                  "endAt",
+                  "fee",
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_slots_id",
+        "tags": [
+          "slots"
         ]
       },
       "delete": {
         "summary": "Delete an available slot",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -368,9 +843,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "operationId": "delete_api_slots_id",
+        "tags": [
+          "slots"
         ]
       }
     },
@@ -379,7 +860,14 @@
         "summary": "Reserve a slot",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -392,12 +880,53 @@
           },
           "409": {
             "description": "Conflict"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "bearerAuth": []
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slotId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "507f1f77bcf86cd799439011"
+                  },
+                  "doctorId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "507f1f77bcf86cd799439011"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "slotId",
+                  "doctorId"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_appointments",
+        "tags": [
+          "appointments"
         ]
       }
     },
@@ -406,7 +935,14 @@
         "summary": "List own appointments",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -425,6 +961,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_appointments_mine",
+        "tags": [
+          "appointments"
         ]
       }
     },
@@ -433,7 +973,14 @@
         "summary": "List operator queue",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -452,6 +999,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_appointments_queue",
+        "tags": [
+          "appointments"
         ]
       }
     },
@@ -460,7 +1011,14 @@
         "summary": "Get an authorized appointment",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -486,9 +1044,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "operationId": "get_api_appointments_id",
+        "tags": [
+          "appointments"
         ]
       }
     },
@@ -497,7 +1061,14 @@
         "summary": "Cancel an unpaid pending appointment",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -523,9 +1094,31 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "operationId": "post_api_appointments_id_cancel",
+        "tags": [
+          "appointments"
         ]
       }
     },
@@ -534,7 +1127,14 @@
         "summary": "Progress a paid consultation",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -560,9 +1160,41 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "In-Progress",
+                      "Completed"
+                    ]
+                  },
+                  "attended": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_appointments_id_progress",
+        "tags": [
+          "appointments"
         ]
       }
     },
@@ -571,7 +1203,14 @@
         "summary": "Create a symptom log",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -584,12 +1223,46 @@
           },
           "409": {
             "description": "Conflict"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "bearerAuth": []
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "symptoms": {
+                    "type": "string",
+                    "maxLength": 5000
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "symptoms"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_records_symptoms",
+        "tags": [
+          "records"
         ]
       }
     },
@@ -598,7 +1271,14 @@
         "summary": "List own symptom logs",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -617,6 +1297,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_records_symptoms_me",
+        "tags": [
+          "records"
         ]
       }
     },
@@ -625,7 +1309,14 @@
         "summary": "Get patient symptoms for an authorized operator",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -651,9 +1342,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "operationId": "get_api_records_patients_patientId_symptoms",
+        "tags": [
+          "records"
         ]
       }
     },
@@ -662,7 +1359,14 @@
         "summary": "Create a prescription draft",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -675,12 +1379,57 @@
           },
           "409": {
             "description": "Conflict"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "bearerAuth": []
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "appointmentId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "507f1f77bcf86cd799439011"
+                  },
+                  "details": {
+                    "type": "string"
+                  },
+                  "medicationInstructions": {
+                    "type": "string"
+                  },
+                  "consultationNotes": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "appointmentId",
+                  "details"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_prescriptions",
+        "tags": [
+          "prescriptions"
         ]
       }
     },
@@ -689,7 +1438,14 @@
         "summary": "List own issued prescriptions",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -708,6 +1464,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_prescriptions_mine",
+        "tags": [
+          "prescriptions"
         ]
       }
     },
@@ -716,7 +1476,14 @@
         "summary": "Get an authorized prescription",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -742,7 +1509,86 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ],
+        "operationId": "get_api_prescriptions_id",
+        "tags": [
+          "prescriptions"
+        ]
+      },
+      "patch": {
+        "summary": "Update own unissued prescription draft",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "type": "string"
+                  },
+                  "medicationInstructions": {
+                    "type": "string"
+                  },
+                  "consultationNotes": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_prescriptions_id",
+        "tags": [
+          "prescriptions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
         ]
@@ -753,7 +1599,14 @@
         "summary": "Issue a prescription",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -779,9 +1632,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "operationId": "post_api_prescriptions_id_issue",
+        "tags": [
+          "prescriptions"
         ]
       }
     },
@@ -790,7 +1649,14 @@
         "summary": "Download consultation notes",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Consultation note attachment",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -816,9 +1682,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "operationId": "get_api_prescriptions_id_notes_download",
+        "tags": [
+          "prescriptions"
         ]
       }
     },
@@ -827,7 +1699,14 @@
         "summary": "Review a completed appointment",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -840,12 +1719,57 @@
           },
           "409": {
             "description": "Conflict"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "bearerAuth": []
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "appointmentId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "507f1f77bcf86cd799439011"
+                  },
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "feedback": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "appointmentId",
+                  "rating",
+                  "feedback"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_reviews",
+        "tags": [
+          "reviews"
         ]
       }
     },
@@ -854,7 +1778,14 @@
         "summary": "List doctor reviews",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -875,9 +1806,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "operationId": "get_api_reviews_doctor_id",
+        "tags": [
+          "reviews"
         ]
       }
     },
@@ -886,7 +1823,14 @@
         "summary": "Operator aggregation statistics",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -905,6 +1849,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_analytics_operator",
+        "tags": [
+          "analytics"
         ]
       }
     },
@@ -913,7 +1861,14 @@
         "summary": "Global aggregation statistics",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -932,6 +1887,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_analytics_admin",
+        "tags": [
+          "analytics"
         ]
       }
     },
@@ -940,7 +1899,14 @@
         "summary": "Initialize an SSLCommerz transaction",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -959,6 +1925,31 @@
           {
             "bearerAuth": []
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "appointmentId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "507f1f77bcf86cd799439011"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "appointmentId"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_payments_initialize",
+        "tags": [
+          "payments"
         ]
       }
     },
@@ -966,9 +1957,6 @@
       "post": {
         "summary": "Validate a provider callback",
         "responses": {
-          "200": {
-            "description": "Success"
-          },
           "400": {
             "description": "Invalid input"
           },
@@ -980,17 +1968,40 @@
           },
           "409": {
             "description": "Conflict"
+          },
+          "303": {
+            "description": "Browser redirected to configured frontend"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "val_id": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "val_id"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_payments_success",
+        "tags": [
+          "payments"
+        ]
       }
     },
     "/api/payments/fail": {
       "post": {
         "summary": "Handle a failure callback",
         "responses": {
-          "200": {
-            "description": "Success"
-          },
           "400": {
             "description": "Invalid input"
           },
@@ -1002,17 +2013,37 @@
           },
           "409": {
             "description": "Conflict"
+          },
+          "303": {
+            "description": "Browser redirected to configured frontend"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tran_id": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "operationId": "post_api_payments_fail",
+        "tags": [
+          "payments"
+        ]
       }
     },
     "/api/payments/cancel": {
       "post": {
         "summary": "Handle a cancellation callback",
         "responses": {
-          "200": {
-            "description": "Success"
-          },
           "400": {
             "description": "Invalid input"
           },
@@ -1024,8 +2055,31 @@
           },
           "409": {
             "description": "Conflict"
+          },
+          "303": {
+            "description": "Browser redirected to configured frontend"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tran_id": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "operationId": "post_api_payments_cancel",
+        "tags": [
+          "payments"
+        ]
       }
     },
     "/api/payments/mine": {
@@ -1033,7 +2087,14 @@
         "summary": "List patient payments",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1052,6 +2113,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_payments_mine",
+        "tags": [
+          "payments"
         ]
       }
     },
@@ -1060,7 +2125,14 @@
         "summary": "Retrieve a paid receipt",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1086,9 +2158,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "operationId": "get_api_payments_id_receipt",
+        "tags": [
+          "payments"
         ]
       }
     },
@@ -1097,7 +2175,14 @@
         "summary": "Request AI triage guidance",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1116,6 +2201,31 @@
           {
             "bearerAuth": []
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 2000
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "question"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_ai_triage",
+        "tags": [
+          "ai"
         ]
       }
     },
@@ -1124,7 +2234,14 @@
         "summary": "Submit a support ticket",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1137,8 +2254,54 @@
           },
           "409": {
             "description": "Conflict"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "email",
+                  "subject",
+                  "message"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_contact",
+        "tags": [
+          "contact"
+        ]
       }
     },
     "/api/admin/appointments": {
@@ -1146,7 +2309,14 @@
         "summary": "List appointments (admin)",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1165,6 +2335,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_admin_appointments",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -1173,7 +2347,14 @@
         "summary": "List payment records (admin)",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1192,6 +2373,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_admin_payments",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -1200,7 +2385,14 @@
         "summary": "List support tickets (admin)",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1219,6 +2411,10 @@
           {
             "bearerAuth": []
           }
+        ],
+        "operationId": "get_api_admin_tickets",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -1227,7 +2423,14 @@
         "summary": "Update support ticket (admin)",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1253,9 +2456,39 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "in-progress",
+                      "closed"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_admin_tickets_id",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -1264,7 +2497,14 @@
         "summary": "Grant or revoke medical history sharing",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1290,9 +2530,34 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shareHistory": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "shareHistory"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_appointments_id_history_consent",
+        "tags": [
+          "appointments"
         ]
       }
     },
@@ -1301,7 +2566,14 @@
         "summary": "Get consented patient history",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1327,9 +2599,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "operationId": "get_api_records_patients_patientId_history",
+        "tags": [
+          "records"
         ]
       }
     },
@@ -1338,7 +2616,14 @@
         "summary": "Assign clinic affiliation (admin)",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1364,9 +2649,35 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clinicId": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "clinicId"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_admin_doctors_id_clinic",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -1375,7 +2686,14 @@
         "summary": "Verify gateway IPN",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1389,7 +2707,30 @@
           "409": {
             "description": "Conflict"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "val_id": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "val_id"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_payments_ipn",
+        "tags": [
+          "payments"
+        ]
       }
     },
     "/api/payments/reconcile": {
@@ -1397,7 +2738,14 @@
         "summary": "Reconcile transaction with payment gateway (admin)",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1416,6 +2764,29 @@
           {
             "bearerAuth": []
           }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "transactionId": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "transactionId"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_payments_reconcile",
+        "tags": [
+          "payments"
         ]
       }
     },
@@ -1429,10 +2800,24 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "202": {
-            "description": "Accepted; settlement pending"
+            "description": "Accepted; gateway settlement pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -1449,7 +2834,36 @@
           "502": {
             "description": "Gateway outcome unavailable"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paymentId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "507f1f77bcf86cd799439011"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "paymentId",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_refunds",
+        "tags": [
+          "refunds"
+        ]
       },
       "get": {
         "summary": "List refund requests (admin only)",
@@ -1460,7 +2874,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "202": {
             "description": "Accepted; settlement pending"
@@ -1480,7 +2901,11 @@
           "502": {
             "description": "Gateway outcome unavailable"
           }
-        }
+        },
+        "operationId": "get_api_refunds",
+        "tags": [
+          "refunds"
+        ]
       }
     },
     "/api/refunds/mine": {
@@ -1493,7 +2918,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "202": {
             "description": "Accepted; settlement pending"
@@ -1513,7 +2945,11 @@
           "502": {
             "description": "Gateway outcome unavailable"
           }
-        }
+        },
+        "operationId": "get_api_refunds_mine",
+        "tags": [
+          "refunds"
+        ]
       }
     },
     "/api/refunds/{id}/sync": {
@@ -1526,7 +2962,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "202": {
             "description": "Accepted; settlement pending"
@@ -1553,9 +2996,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
             }
           }
+        ],
+        "operationId": "post_api_refunds_id_sync",
+        "tags": [
+          "refunds"
         ]
       }
     },
@@ -1564,9 +3013,1160 @@
         "summary": "Get top-rated verified specialists",
         "responses": {
           "200": {
-            "description": "Featured doctors"
+            "description": "Featured doctors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "get_api_doctors_featured",
+        "tags": [
+          "doctors"
+        ]
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Database readiness",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "operationId": "get_ready",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "summary": "Get own profile or admin-accessible user",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get_api_users_id",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/doctors/{id}": {
+      "get": {
+        "summary": "Get a verified doctor",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "operationId": "get_api_doctors_id",
+        "tags": [
+          "doctors"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/departments/{id}": {
+      "get": {
+        "summary": "Get active department",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "operationId": "get_api_departments_id",
+        "tags": [
+          "departments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/clinics/{id}": {
+      "get": {
+        "summary": "Get active clinic",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "operationId": "get_api_clinics_id",
+        "tags": [
+          "clinics"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/doctors/me": {
+      "get": {
+        "summary": "Get own doctor profile",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get_api_doctors_me",
+        "tags": [
+          "doctors"
+        ]
+      },
+      "patch": {
+        "summary": "Update own doctor application",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "professionalName": {
+                    "type": "string"
+                  },
+                  "department": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "507f1f77bcf86cd799439011"
+                  },
+                  "qualifications": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "registrationNumber": {
+                    "type": "string"
+                  },
+                  "licenseDocuments": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "minItems": 1
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "consultationFee": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "biography": {
+                    "type": "string"
+                  },
+                  "experience": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_doctors_me",
+        "tags": [
+          "doctors"
+        ]
+      }
+    },
+    "/api/prescriptions/appointment/{appointmentId}": {
+      "get": {
+        "summary": "Get own consultation prescription",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get_api_prescriptions_appointment_appointmentId",
+        "tags": [
+          "prescriptions"
+        ],
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/audit/mine": {
+      "get": {
+        "summary": "Get own health-data access events",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get_api_audit_mine",
+        "tags": [
+          "audit"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/audit": {
+      "get": {
+        "summary": "Get audit events (admin)",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get_api_audit",
+        "tags": [
+          "audit"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "patient",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "summary": "List users (admin)",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get_api_admin_users",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/appointments/{id}/attendance": {
+      "patch": {
+        "summary": "Mark consultation attendance",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "attended": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "attended"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_appointments_id_attendance",
+        "tags": [
+          "appointments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/users/{id}": {
+      "patch": {
+        "summary": "Update user role or status (admin)",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "User",
+                      "Operator",
+                      "Admin"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "suspended"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_admin_users_id",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/doctors/{id}/verification": {
+      "patch": {
+        "summary": "Update doctor verification (admin)",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verification": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "verified",
+                      "rejected"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "verification"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_admin_doctors_id_verification",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/departments/{id}": {
+      "patch": {
+        "summary": "Update department (admin)",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_admin_departments_id",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/clinics/{id}": {
+      "patch": {
+        "summary": "Update clinic (admin)",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "contact": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "operationId": "patch_api_admin_clinics_id",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/departments": {
+      "post": {
+        "summary": "Create department (admin)",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_admin_departments",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/clinics": {
+      "post": {
+        "summary": "Create clinic (admin)",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "contact": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "address"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "post_api_admin_clinics",
+        "tags": [
+          "admin"
+        ]
       }
     }
   }
