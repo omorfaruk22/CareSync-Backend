@@ -1,12 +1,29 @@
 import mongoose from 'mongoose';
 import { env } from './config/env';
+import { startExpiryWorker } from './modules/appointments/expiry';
+import { AuditEvent } from './models/AuditEvent';
+import { SymptomLog } from './models/SymptomLog';
+import { Ticket } from './models/Ticket';
+import { Clinic } from './models/Clinic';
+import { User } from './models/User';
+import { Doctor } from './models/Doctor';
+import { Department } from './models/Department';
+import { Slot } from './models/Slot';
+import { Appointment } from './models/Appointment';
+import { Payment } from './models/Payment';
+import { Refund } from './models/Refund';
+import { Prescription } from './models/Prescription';
+import { Review } from './models/Review';
 import { app } from './app';
 
 async function main() {
   await mongoose.connect(env.MONGODB_URI);
+  // Do not accept traffic before critical uniqueness indexes have been created.
+  await Promise.all([User, Doctor, Department, Slot, Appointment, Payment, Refund, Prescription, Review, AuditEvent, SymptomLog, Ticket, Clinic].map(model => model.createIndexes()));
+  const stopExpiry = startExpiryWorker();
   const server = app.listen(env.PORT, '0.0.0.0', () => console.log(`CareSync listening on ${env.PORT}`));
-  const shutdown = () => server.close(() => { mongoose.disconnect().then(() => process.exit(0)).catch(() => process.exit(1)); });
+  const shutdown = () => { stopExpiry(); server.close(() => { mongoose.disconnect().then(() => process.exit(0)).catch(() => process.exit(1)); }); };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 }
-main().catch(err => { console.error('Startup failed', err); process.exit(1); });
+main().catch(err => { console.error('Startup failed', env.NODE_ENV === 'production' ? err?.name || 'Error' : err); process.exit(1); });

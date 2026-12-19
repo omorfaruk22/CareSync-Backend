@@ -7,7 +7,7 @@ import { authenticate, authorize } from '../../middlewares/auth';
 import { asyncHandler, HttpError, ok } from '../../utils/http';
 export const slotRoutes = Router();
 const id = z.string().regex(/^[a-f\d]{24}$/i);
-const input = z.object({ startAt: z.string().datetime({ offset: true }), endAt: z.string().datetime({ offset: true }), fee: z.number().min(0).max(10000000), mode: z.enum(['In-Person','Online']) }).strict();
+const input = z.object({ startAt: z.string().datetime({ offset: true }), endAt: z.string().datetime({ offset: true }), fee: z.number().min(0).max(10000000).refine(v => Math.abs(v * 100 - Math.round(v * 100)) < 1e-7, 'Fee must have at most two decimal places'), mode: z.enum(['In-Person','Online']) }).strict();
 function validateTimes(start: Date, end: Date) {
   if (Number.isNaN(start.getTime()) || start.getTime() <= Date.now() || end <= start) throw new HttpError(400, 'Slot must be in the future with end after start');
 }
