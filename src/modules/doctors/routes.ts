@@ -35,6 +35,11 @@ doctorRoutes.patch('/me', authenticate, authorize('Operator'), asyncHandler(asyn
   if (!doctor) throw new HttpError(404, 'Doctor profile not found');
   return ok(res, doctor, 'Profile updated and sent for review');
 }));
+doctorRoutes.get('/me', authenticate, authorize('Operator'), asyncHandler(async (req, res) => {
+  const doctor = await Doctor.findOne({ user: req.identity!.id }).select('+licenseDocuments').populate('department', 'name').populate('clinic', 'name address');
+  if (!doctor) throw new HttpError(404, 'Doctor profile not found');
+  return ok(res, doctor);
+}));
 doctorRoutes.get('/featured', asyncHandler(async (req, res) => {
   const query = z.object({ limit: z.coerce.number().int().min(1).max(24).default(6) }).strict().parse(req.query);
   const doctors = await Doctor.find({ verification: 'verified' }).populate('department', 'name').populate('clinic', 'name address').sort({ averageRating: -1, reviewCount: -1, _id: 1 }).limit(query.limit);

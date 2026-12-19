@@ -37,7 +37,7 @@ paymentRoutes.post('/initialize', authorize('User'), asyncHandler(async (req, re
   const user = await User.findById(req.identity!.id); if (!user) throw new HttpError(401, 'Account unavailable');
   const session = await mongoose.startSession(); let payment: any;
   try { await session.withTransaction(async () => {
-    const appt = await Appointment.findOneAndUpdate({ _id: appointmentId, patient: req.identity!.id, status: 'Pending', paymentStatus: 'Unpaid', paymentLocked: { $ne: true }, $or: [{ reservationExpiresAt: { $gt: new Date() } }, { reservationExpiresAt: { $exists: false }, createdAt: { $gt: new Date(Date.now() - env.BOOKING_HOLD_MINUTES * 60000) } }] }, { paymentLocked: true }, { new: true, session });
+    const appt = await Appointment.findOneAndUpdate({ _id: appointmentId, patient: req.identity!.id, status: 'Pending', paymentStatus: 'Unpaid', appointmentDate: { $gt: new Date() }, paymentLocked: { $ne: true }, $or: [{ reservationExpiresAt: { $gt: new Date() } }, { reservationExpiresAt: { $exists: false }, createdAt: { $gt: new Date(Date.now() - env.BOOKING_HOLD_MINUTES * 60000) } }] }, { paymentLocked: true }, { new: true, session });
     if (!appt) throw new HttpError(409, 'Appointment cannot be paid or payment already started');
     if (appt.amount <= 0) throw new HttpError(400, 'Gateway requires a positive amount');
     [payment] = await Payment.create([{ transactionId: `CS${randomBytes(12).toString('hex')}`, bookingReference: appt.bookingReference, appointment: appt._id, patient: appt.patient, amount: appt.amount }], { session });

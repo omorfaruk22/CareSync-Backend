@@ -15,10 +15,12 @@ appointmentRoutes.post('/', authorize('User'), asyncHandler(async (req, res) => 
   const body = z.object({ slotId: id, doctorId: id }).strict().parse(req.body);
   const session = await mongoose.startSession(); let result: unknown;
   try { await session.withTransaction(async () => {
-    if (!await Doctor.exists({ _id: body.doctorId, verification: 'verified' }).session(session)) throw new HttpError(404, 'Doctor not found');
+    // Serialize against verification changes and schedule edits for the doctor.
+    const doctor = await Doctor.findOneAndUpdate({ _id: body.doctorId, verification: 'verified' }, { $inc: { scheduleVersion: 1 } }, { session });
+    if (!doctor) throw new HttpError(404, 'Doctor not found');
     const slot = await Slot.findOneAndUpdate({ _id: body.slotId, doctor: body.doctorId, status: 'available', startAt: { $gt: new Date() } }, { $set: { status: 'reserved' } }, { new: true, session });
     if (!slot) throw new HttpError(409, 'Slot is unavailable or already booked');
-    const [appointment] = await Appointment.create([{ patient: req.identity!.id, doctor: slot.doctor, slot: slot._id, clinic: slot.clinic, appointmentDate: slot.startAt, mode: slot.mode, amount: slot.fee, bookingReference: randomUUID(), reservationExpiresAt: new Date(Date.now() + env.BOOKING_HOLD_MINUTES * 60000) }], { session }); result = appointment;
+    const [appointment] = await Appointment.create([{ patient: req.identity!.id, doctor: slot.doctor, slot: slot._id, clinic: slot.clinic, appointmentDate: slot.startAt, mode: slot.mode, amount: slot.fee, bookingReference: randomUUID(), reservationExpiresAt: new Date(Math.min(slot.startAt.getTime(), Date.now() + env.BOOKING_HOLD_MINUTES * 60000)) }], { session }); result = appointment;
   }); } finally { await session.endSession(); }
   return ok(res, result, 'Appointment reserved', 201);
 }));
@@ -47,6 +49,14 @@ appointmentRoutes.post('/:id/cancel', authorize('User'), asyncHandler(async (req
     if (!appointment) throw new HttpError(409, 'Pending unpaid appointment not found or cannot be cancelled');
     await Slot.updateOne({ _id: appointment.slot, status: 'reserved' }, { status: 'available' }, { session }); result = appointment;
   }); } finally { await session.endSession(); } return ok(res, result, 'Appointment cancelled');
+}));
+appointmentRoutes.patch('/:id/attendance', authorize('Operator'), asyncHandler(async (req, res) => {
+  const { attended } = z.object({ attended: z.boolean() }).strict().parse(req.body);
+  const doctor = await Doctor.findOne({ user: req.identity!.id });
+  if (!doctor) throw new HttpError(403, 'Forbidden');
+  const appointment = await Appointment.findOneAndUpdate({ _id: id.parse(req.params.id), doctor: doctor._id, status: { $in: ['Confirmed','In-Progress'] }, paymentStatus: 'Paid', refundState: { $nin: ['pending', 'refunded'] } }, { attended }, { new: true });
+  if (!appointment) throw new HttpError(409, 'Appointment not found or cannot be updated');
+  return ok(res, appointment, 'Attendance updated');
 }));
 appointmentRoutes.patch('/:id/progress', authorize('Operator'), asyncHandler(async (req, res) => {
   const body = z.object({ status: z.enum(['In-Progress','Completed']), attended: z.boolean().optional() }).strict().parse(req.body);

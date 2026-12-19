@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
@@ -8,6 +9,7 @@ import rateLimit from 'express-rate-limit';
 import { env } from './config/env';
 import { authRoutes } from './modules/auth/routes';
 import { userRoutes } from './modules/users/routes';
+import { auditRoutes } from './modules/audit/routes';
 import { refundRoutes } from './modules/refunds/routes';
 import { aiRoutes } from './modules/ai/routes';
 import { paymentRoutes } from './modules/payments/routes';
@@ -35,6 +37,16 @@ app.use('/api/payments', express.urlencoded({ extended: false, limit: '32kb' }))
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(JSON.parse(readFileSync(resolve(process.cwd(), 'docs/openapi.json'), 'utf8'))));
 app.get('/health', (_req, res) => res.json({ success: true, message: 'OK', data: null }));
+app.get('/ready', async (_req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) throw new Error('Database disconnected');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([mongoose.connection.db.admin().ping(), new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error('Readiness timeout')), 3000); })]);
+    } finally { if (timer) clearTimeout(timer); }
+    return res.json({ success: true, message: 'Ready', data: null });
+  } catch { return res.status(503).json({ success: false, message: 'Database unavailable' }); }
+});
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false }), authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/contact', contactRoutes);
@@ -42,6 +54,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/refunds', refundRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/audit', auditRoutes);
 app.use('/api/records', recordRoutes);
 app.use('/api/prescriptions', prescriptionRoutes);
 app.use('/api/reviews', reviewRoutes);
