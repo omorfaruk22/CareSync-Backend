@@ -1416,6 +1416,11 @@
                   },
                   "consultationNotes": {
                     "type": "string"
+                  },
+                  "draft": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Set true to create an unissued draft; by default the prescription is issued immediately."
                   }
                 },
                 "additionalProperties": false,

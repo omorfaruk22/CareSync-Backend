@@ -10,13 +10,13 @@ export const prescriptionRoutes = Router();
 const id = z.string().regex(/^[a-f\d]{24}$/i);
 prescriptionRoutes.use(authenticate);
 prescriptionRoutes.post('/', authorize('Operator'), asyncHandler(async (req, res) => {
-  const body = z.object({ appointmentId: id, details: z.string().trim().min(1).max(10000), medicationInstructions: z.string().max(10000).optional(), consultationNotes: z.string().max(10000).optional() }).strict().parse(req.body);
+  const body = z.object({ appointmentId: id, details: z.string().trim().min(1).max(10000), medicationInstructions: z.string().max(10000).optional(), consultationNotes: z.string().max(10000).optional(), draft: z.boolean().default(false) }).strict().parse(req.body);
   const doctor = await Doctor.findOne({ user: req.identity!.id });
   if (!doctor) throw new HttpError(403, 'Forbidden');
   const appointment = await Appointment.findOne({ _id: body.appointmentId, doctor: doctor._id, status: { $in: ['In-Progress','Completed'] } });
   if (!appointment) throw new HttpError(403, 'No authorized consultation');
-  const prescription = await Prescription.create({ patient: appointment.patient, doctor: doctor._id, appointment: appointment._id, details: body.details, medicationInstructions: body.medicationInstructions, consultationNotes: body.consultationNotes });
-  return ok(res, prescription, 'Prescription draft created', 201);
+  const prescription = await Prescription.create({ patient: appointment.patient, doctor: doctor._id, appointment: appointment._id, details: body.details, medicationInstructions: body.medicationInstructions, consultationNotes: body.consultationNotes, ...(body.draft ? {} : { issuedAt: new Date() }) });
+  return ok(res, prescription, body.draft ? 'Prescription draft created' : 'Prescription issued', 201);
 }));
 // Operators may inspect and edit only their own unissued drafts.
 prescriptionRoutes.get('/appointment/:appointmentId', authorize('Operator'), asyncHandler(async (req, res) => {
