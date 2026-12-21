@@ -6,7 +6,7 @@ import { User } from '../models/User';
 import { Doctor } from '../models/Doctor';
 import { Department } from '../models/Department';
 import { Slot } from '../models/Slot';
-import { TEST_DOCTOR_NAME, TEST_DOCTOR_BIO, testSlotTimes } from './test-doctor-data';
+import { TEST_DOCTOR_NAME, TEST_DOCTOR_BIO, createTestSlots } from './test-doctor-data';
 
 async function main() {
   const config = z.object({
@@ -28,8 +28,7 @@ async function main() {
       const [doctor] = await Doctor.create([{ user: user._id, professionalName: TEST_DOCTOR_NAME, department: department._id,
         registrationNumber: 'TEST-ONLY-NOT-A-LICENSE', qualifications: ['Fictional test profile - not a physician'], location: 'Bogura (TEST ONLY)',
         consultationFee: 100, biography: TEST_DOCTOR_BIO, verification: 'verified' }], { session });
-      await Slot.create(testSlotTimes(new Date()).map(({ startAt, endAt }) => ({ doctor: doctor._id, doctorName: TEST_DOCTOR_NAME,
-        startAt, endAt, fee: 100, mode: 'Online', status: 'available' })), { session });
+      await createTestSlots(doctor._id, session, new Date());
     });
   } finally { await session.endSession(); }
   console.log('Fictional test operator and 5 online test slots created. No real medical service is provided.');
