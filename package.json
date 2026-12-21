@@ -9,7 +9,8 @@
     "test": "vitest run",
     "seed": "tsx src/seed.ts",
     "migrate:payments": "tsx src/scripts/migrate-payments.ts",
-    "seed:bogura-reference": "tsx src/scripts/seed-bogura-reference.ts"
+    "seed:bogura-reference": "tsx src/scripts/seed-bogura-reference.ts",
+    "seed:test-doctor": "tsx src/scripts/seed-test-doctor.ts"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",
