@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from './config/env';
+import { probeSandboxConnectivity } from './modules/payments/connectivity';
 import { startExpiryWorker } from './modules/appointments/expiry';
 import { AiChatTurn } from './models/AiChatTurn';
 import { AuditEvent } from './models/AuditEvent';
@@ -22,7 +23,10 @@ async function main() {
   // Do not accept traffic before critical uniqueness indexes have been created.
   await Promise.all([User, Doctor, Department, Slot, Appointment, Payment, Refund, Prescription, Review, AiChatTurn, AuditEvent, SymptomLog, Ticket, Clinic].map(model => model.createIndexes()));
   const stopExpiry = startExpiryWorker();
-  const server = app.listen(env.PORT, '0.0.0.0', () => console.log(`CareSync listening on ${env.PORT}`));
+  const server = app.listen(env.PORT, '0.0.0.0', () => {
+    console.log(`CareSync listening on ${env.PORT}`);
+    if (process.env.PAYMENT_CONNECTIVITY_DIAGNOSTIC === 'true' && process.env.SSLCOMMERZ_IS_LIVE === 'false') void probeSandboxConnectivity();
+  });
   const shutdown = () => { stopExpiry(); server.close(() => { mongoose.disconnect().then(() => process.exit(0)).catch(() => process.exit(1)); }); };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
