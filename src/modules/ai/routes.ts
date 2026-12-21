@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { GoogleGenAI, Type } from '@google/genai';
 import { z } from 'zod';
 import { authenticate, authorize } from '../../middlewares/auth';
 import { Department } from '../../models/Department';
@@ -19,6 +18,7 @@ aiRoutes.post('/triage', authenticate, authorize('User'), rateLimit({ windowMs: 
   const departments = await Department.find({ active: true }).select('name').limit(100).lean();
   if (!departments.length) throw new HttpError(503, 'No active departments available');
   const names = departments.map(d => d.name);
+  const { GoogleGenAI, Type } = await import('@google/genai');
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   let raw: string | undefined;
   try {
