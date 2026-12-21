@@ -48,7 +48,16 @@ adminRoutes.patch('/users/:id', asyncHandler(async (req, res) => {
   return ok(res, result);
 }));
 const dep = z.object({ name: z.string().trim().min(1).max(100), description: z.string().max(2000).optional(), active: z.boolean().optional() }).strict();
+// Admins must be able to see inactive departments so they can restore them.
+adminRoutes.get('/departments', asyncHandler(async (_req, res) => ok(res, await Department.find().sort({ name: 1 }))));
 adminRoutes.post('/departments', asyncHandler(async (req, res) => ok(res, await Department.create(dep.parse(req.body)), 'Created', 201)));
+// Soft delete preserves existing doctor and appointment references. Repeat calls are idempotent.
+adminRoutes.delete('/departments/:id', asyncHandler(async (req, res) => {
+  const departmentId = z.string().regex(/^[a-f\d]{24}$/i).parse(req.params.id);
+  const item = await Department.findByIdAndUpdate(departmentId, { $set: { active: false } }, { new: true, runValidators: true });
+  if (!item) throw new HttpError(404, 'Department not found');
+  return ok(res, item, 'Department deactivated');
+}));
 adminRoutes.patch('/departments/:id', asyncHandler(async (req, res) => { const item = await Department.findByIdAndUpdate(req.params.id, dep.partial().parse(req.body), { new: true, runValidators: true }); if (!item) throw new HttpError(404, 'Department not found'); return ok(res, item); }));
 const clinic = z.object({ name: z.string().trim().min(1).max(160), address: z.string().min(1).max(500), contact: z.string().max(300).optional(), description: z.string().max(2000).optional(), active: z.boolean().optional() }).strict();
 adminRoutes.post('/clinics', asyncHandler(async (req, res) => ok(res, await Clinic.create(clinic.parse(req.body)), 'Created', 201)));
