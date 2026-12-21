@@ -1,0 +1,7 @@
+# Bogura public-directory reference data
+
+`bogura-reference.json` contains 20 doctor names and specialties and 20 facilities and addresses as reported by public third-party directories. These are **research references only**, not database seeds. Listings may be inaccurate or outdated; presence is not evidence of professional verification, employment, consent, schedule, fees, or a relationship with CareSync. Independently confirm with the practitioners and facilities before displaying them publicly. No patient data has been collected.
+
+Do not import these records into the booking system or manufacture license numbers, consultation fees, availability, operator accounts, or verification status. Real practitioner profiles should only be activated with their participation, verified credentials, and genuinely agreed availability. Use clearly labelled fictional profiles in a separate isolated test environment for booking tests. Nothing here connects to or modifies MongoDB.
+
+An explicit, separate test-only import is available with `npm run seed:bogura-reference` after setting `MONGODB_URI` and `CONFIRM_BOGURA_REFERENCE_SEED=YES`. It creates suspended, non-login placeholder users, pending doctor profiles, and inactive facilities in a MongoDB transaction. Zero fees and `DEMO-NOT-VERIFIED` are schema placeholders, not real fees or licenses. The data are not public or bookable, and no slots are created. Re-running skips matching entries; conflicts abort the transaction. This requires a MongoDB replica set and does not run during admin seeding or deployment.
