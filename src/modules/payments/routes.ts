@@ -22,7 +22,7 @@ paymentRoutes.post('/ipn', asyncHandler(async (req, res) => {
   const { val_id } = z.object({ val_id: z.string().min(1).max(255) }).passthrough().parse(req.body);
   return ok(res, await verifyPayment(val_id), 'Payment verified');
 }));
-for (const [route, target] of [['/fail','failure'], ['/cancel','cancel']] as const) paymentRoutes.post(route, asyncHandler(async (req, res) => {
+for (const [route, target] of [['/fail','fail'], ['/cancel','cancel']] as const) paymentRoutes.post(route, asyncHandler(async (req, res) => {
   // The callback cannot unlock anything unless an independent gateway query confirms a terminal state.
   const parsed = z.object({ tran_id: z.string().regex(/^[a-zA-Z0-9-]{20,40}$/) }).passthrough().safeParse(req.body);
   if (parsed.success) {

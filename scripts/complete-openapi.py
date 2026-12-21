@@ -42,7 +42,7 @@ field('/api/appointments/{id}/attendance','patch',{'attended':{'type':'boolean'}
 field('/api/appointments/{id}/history-consent','patch',{'shareHistory':{'type':'boolean'}},['shareHistory'])
 field('/api/records/symptoms','post',{'symptoms':{'type':'string','maxLength':5000}},['symptoms'])
 pres={'details':string,'medicationInstructions':string,'consultationNotes':string}
-field('/api/prescriptions','post',{'appointmentId':objid,**pres},['appointmentId','details'])
+field('/api/prescriptions','post',{'appointmentId':objid,**pres,'draft':{'type':'boolean','default':False,'description':'Set true to create an unissued draft; by default the prescription is issued immediately.'}},['appointmentId','details'])
 field('/api/prescriptions/{id}','patch',pres)
 field('/api/reviews','post',{'appointmentId':objid,'rating':{'type':'integer','minimum':1,'maximum':5},'feedback':string},['appointmentId','rating','feedback'])
 field('/api/payments/initialize','post',{'appointmentId':objid},['appointmentId'])
