@@ -8,6 +8,7 @@ import { Payment } from '../../models/Payment';
 import { User } from '../../models/User';
 import { authenticate, authorize } from '../../middlewares/auth';
 import { gatewayConfig, gatewayHost, verifyPayment, reconcilePayment } from './gateway';
+import { paymentGatewayResponseKind } from './diagnostics';
 import { env } from '../../config/env';
 import { asyncHandler, HttpError, ok } from '../../utils/http';
 export const paymentRoutes = Router();
@@ -44,12 +45,20 @@ paymentRoutes.post('/initialize', authorize('User'), asyncHandler(async (req, re
   }); } finally { await session.endSession(); }
   const form = new URLSearchParams({ store_id: c.store, store_passwd: c.password, total_amount: String(payment.amount), currency: 'BDT', tran_id: payment.transactionId, success_url: `${c.base}/api/payments/success`, fail_url: `${c.base}/api/payments/fail`, cancel_url: `${c.base}/api/payments/cancel`, ipn_url: `${c.base}/api/payments/ipn`, shipping_method: 'NO', product_name: 'Medical consultation', product_category: 'Service', product_profile: 'general', cus_name: String(user.name), cus_email: String(user.email), cus_add1: 'Not provided', cus_city: 'Not provided', cus_country: 'Bangladesh', cus_phone: String(user.phone || 'Not provided') });
   let response: any;
+  let failure: 'network' | 'http_error' | 'invalid_json' | 'rejected' | 'invalid_response' | 'invalid_url' = 'network';
   try {
     const remote = await fetch(`${gatewayHost()}/gwprocess/v4/api.php`, { method: 'POST', body: form, signal: AbortSignal.timeout(10000) });
-    if (!remote.ok) throw new Error('Gateway unavailable'); response = await remote.json();
-    const link = new URL(response.GatewayPageURL);
-    if (response.status !== 'SUCCESS' || link.protocol !== 'https:' || !(link.hostname === 'sslcommerz.com' || link.hostname.endsWith('.sslcommerz.com'))) throw new Error('Invalid gateway response');
-  } catch { throw new HttpError(502, 'Payment initialization uncertain; contact support for reconciliation'); }
+    failure = 'http_error';
+    if (!remote.ok) throw new Error('Gateway unavailable');
+    failure = 'invalid_json';
+    response = await remote.json();
+    const kind = paymentGatewayResponseKind(response);
+    if (kind !== 'ok') { failure = kind; throw new Error('Invalid gateway response'); }
+  } catch {
+    // Do not log response bodies, URLs, credentials, personal data, or error objects.
+    console.error(`Payment initialization failed (category: ${failure})`);
+    throw new HttpError(502, 'Payment initialization uncertain; contact support for reconciliation');
+  }
   await Payment.updateOne({ _id: payment._id, status: 'Unpaid' }, { gatewayState: 'initiated', gatewayUrl: response.GatewayPageURL });
   return ok(res, { transactionId: payment.transactionId, gatewayUrl: response.GatewayPageURL }, 'Payment initialized');
 }));
