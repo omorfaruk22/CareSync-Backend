@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { env } from './config/env';
 import { startExpiryWorker } from './modules/appointments/expiry';
+import { AiChatTurn } from './models/AiChatTurn';
 import { AuditEvent } from './models/AuditEvent';
 import { SymptomLog } from './models/SymptomLog';
 import { Ticket } from './models/Ticket';
@@ -19,7 +20,7 @@ import { app } from './app';
 async function main() {
   await mongoose.connect(env.MONGODB_URI);
   // Do not accept traffic before critical uniqueness indexes have been created.
-  await Promise.all([User, Doctor, Department, Slot, Appointment, Payment, Refund, Prescription, Review, AuditEvent, SymptomLog, Ticket, Clinic].map(model => model.createIndexes()));
+  await Promise.all([User, Doctor, Department, Slot, Appointment, Payment, Refund, Prescription, Review, AiChatTurn, AuditEvent, SymptomLog, Ticket, Clinic].map(model => model.createIndexes()));
   const stopExpiry = startExpiryWorker();
   const server = app.listen(env.PORT, '0.0.0.0', () => console.log(`CareSync listening on ${env.PORT}`));
   const shutdown = () => { stopExpiry(); server.close(() => { mongoose.disconnect().then(() => process.exit(0)).catch(() => process.exit(1)); }); };
