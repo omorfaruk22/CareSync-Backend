@@ -12,9 +12,13 @@ export function gatewayConfig() {
   if (url.protocol !== 'https:' && process.env.NODE_ENV === 'production') throw new HttpError(503, 'HTTPS callback base required');
   return { store, password, base: url.origin };
 }
+// Payment credentials must never be forwarded to a redirect destination.
+export function gatewayFetch(url: string, options: RequestInit = {}) {
+  return fetch(url, { ...options, redirect: 'error' });
+}
 export async function providerGet(path: string, params: URLSearchParams): Promise<any> {
   try {
-    const response = await fetch(`${gatewayHost()}${path}?${params}`, { signal: AbortSignal.timeout(10000) });
+    const response = await gatewayFetch(`${gatewayHost()}${path}?${params}`, { signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error('Gateway unavailable');
     return await response.json();
   } catch { throw new HttpError(502, 'Payment verification unavailable; retry later'); }
