@@ -8,7 +8,8 @@
     "start": "node dist/server.js",
     "test": "vitest run",
     "seed": "tsx src/seed.ts",
-    "migrate:payments": "tsx src/scripts/migrate-payments.ts"
+    "migrate:payments": "tsx src/scripts/migrate-payments.ts",
+    "seed:bogura-reference": "tsx src/scripts/seed-bogura-reference.ts"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",

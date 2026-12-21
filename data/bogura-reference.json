@@ -1,0 +1,207 @@
+{
+  "notice": "Reference data only, collected from public third-party directories. Not independently verified or current. Not consent to represent, verify, employ, or book any practitioner. Do not import into operational booking or use for clinical decisions. Confirm directly with each person and facility.",
+  "doctors": [
+    {
+      "name": "Dr. Md. Rashadul Kabir",
+      "specialty_as_listed": "Medicine",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Md. Rafiqul Islam",
+      "specialty_as_listed": "Medicine",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Md. Ahsan Habib",
+      "specialty_as_listed": "Medicine",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Jobayer Ahammed Khan",
+      "specialty_as_listed": "Medicine",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Md. Nazmul Haque",
+      "specialty_as_listed": "Neuromedicine",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Md. Zafrul Kawsar",
+      "specialty_as_listed": "Neuromedicine",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Md. Abdul Halim",
+      "specialty_as_listed": "Surgery",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. A. S. M. Aminul Islam",
+      "specialty_as_listed": "Surgery",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Md. Younus Ali",
+      "specialty_as_listed": "Cardiology",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. A.K M. Rezwanul Islam",
+      "specialty_as_listed": "Cardiology",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Mohammad Ruhul Amin Manzil",
+      "specialty_as_listed": "Cardiology",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Md. Fysal Faruk",
+      "specialty_as_listed": "Cardiology",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Taslima Abid Shapla",
+      "specialty_as_listed": "Obstetrics and Gynecology",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Shohela Parvin Jolly",
+      "specialty_as_listed": "Obstetrics and Gynecology",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Niva Rani Das",
+      "specialty_as_listed": "Obstetrics and Gynecology",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Nadia Islam",
+      "specialty_as_listed": "Obstetrics and Gynecology",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Md. Arifur Rahman Talukdar",
+      "specialty_as_listed": "Orthopedics",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Md. Nazibullah",
+      "specialty_as_listed": "Orthopedics",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Md. Nazrul Islam Nahid",
+      "specialty_as_listed": "Orthopedics",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    },
+    {
+      "name": "Dr. Samia Chharra",
+      "specialty_as_listed": "Pediatrics",
+      "source": "https://healthcenterbd.com/ibn-sina-diagnostic-center-bogra/"
+    }
+  ],
+  "facilities": [
+    {
+      "name": "Banani General Hospital",
+      "address_as_listed": "Banani, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Bogura Diabetic Hospital",
+      "address_as_listed": "Bogra City Bypass, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Bogura Nursing Home",
+      "address_as_listed": "Abdul Bari Road, Old Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "City Clinic And Diagnostic",
+      "address_as_listed": "Near Rahaman Nagar Jame Mosque, Yusuf Kazi Lane, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Combined Military Hospital Bogura",
+      "address_as_listed": "Shahjahanpur, Majhira, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Desh Hospital & Diagnostic Complex",
+      "address_as_listed": "Brammosomaj Lane, Ghorapotti, Satmatha, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Doctors Clinic and Diagnostic Center Unit-1",
+      "address_as_listed": "Sherpur Road, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "GUK Eye Hospital, Bogura",
+      "address_as_listed": "GUK Tower, Banani, Dhaka-Rangpur Highway, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Health Care General Hospital and Diagnostic Center",
+      "address_as_listed": "Shohid Tareq Road, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Health City Bogura",
+      "address_as_listed": "Sherpur Road, Colony, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Ibn Sina Diagnostic & Consultation Center",
+      "address_as_listed": "Kanojgari, Sherpur Road, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Islami Hospital and Diagnostic Center",
+      "address_as_listed": "Dr Mofiz Uddin Lane, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "LABAID Diagnostic Bogura",
+      "address_as_listed": "House No. 1872, Sherpur Road, Latifpur Colony, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Maleka Nursing Home & Diagnostic Centre",
+      "address_as_listed": "Sherpur Road, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Matin Specialized Hospital",
+      "address_as_listed": "Jesmin Tower, Sherpur Road, Thanthonia, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Mohammad Ali Hospital",
+      "address_as_listed": "Sherpur Road, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Saic General Hospital",
+      "address_as_listed": "Sherpur Road, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "Specialized Bogra Hospital",
+      "address_as_listed": "Thanthania, Sherpur Road, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "TMSS Medical College & Rofatullah Community Hospital",
+      "address_as_listed": "Rangpur Highway, Thengamara, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    },
+    {
+      "name": "United General Hospital and Diagnostic",
+      "address_as_listed": "Sherpur Road, Colony, Bogura",
+      "source": "https://www.whereindoctor.com/2024/07/hospital-and-clinic-list-of-bogura.html"
+    }
+  ]
+}
