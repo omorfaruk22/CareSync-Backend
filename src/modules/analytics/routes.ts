@@ -10,11 +10,11 @@ analyticsRoutes.use(authenticate);
 analyticsRoutes.get('/operator', authorize('Operator'), asyncHandler(async (req, res) => {
   const doctor = await Doctor.findOne({ user: req.identity!.id }); if (!doctor) throw new HttpError(404, 'Doctor not found');
   const [totals, monthly, ratings] = await Promise.all([
-    Appointment.aggregate([{ $match: { doctor: doctor._id } }, { $group: { _id: '$doctor', appointments: { $sum: 1 }, revenue: { $sum: { $cond: [{ $and: [{ $eq: ['$paymentStatus', 'Paid'] }, { $ne: ['$refundState', 'refunded'] }] }, '$amount', 0] } } } }, { $project: { _id: 0, appointments: 1, revenue: 1 } }]),
+    Appointment.aggregate([{ $match: { doctor: doctor._id } }, { $group: { _id: '$doctor', appointments: { $sum: 1 }, completedAppointments: { $sum: { $cond: [{ $eq: ['$status', 'Completed'] }, 1, 0] } }, pendingAppointments: { $sum: { $cond: [{ $eq: ['$status', 'Pending'] }, 1, 0] } }, revenue: { $sum: { $cond: [{ $and: [{ $eq: ['$paymentStatus', 'Paid'] }, { $ne: ['$refundState', 'refunded'] }] }, '$amount', 0] } } } }, { $project: { _id: 0, appointments: 1, completedAppointments: 1, pendingAppointments: 1, revenue: 1 } }]),
     Appointment.aggregate([{ $match: { doctor: doctor._id, status: { $ne: 'Cancelled' } } }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$appointmentDate', timezone: 'UTC' } }, appointments: { $sum: 1 } } }, { $project: { _id: 0, month: '$_id', appointments: 1 } }, { $sort: { month: 1 } }]),
     Review.aggregate([{ $match: { doctor: doctor._id } }, { $group: { _id: '$doctor', averageRating: { $avg: '$rating' }, count: { $sum: 1 } } }, { $project: { _id: 0, averageRating: 1, count: 1 } }])
   ]);
-  return ok(res, { totals: totals[0] || { appointments: 0, revenue: 0 }, monthly, ratings: ratings[0] || { averageRating: 0, count: 0 } });
+  return ok(res, { totals: totals[0] || { appointments: 0, completedAppointments: 0, pendingAppointments: 0, revenue: 0 }, monthly, ratings: ratings[0] || { averageRating: 0, count: 0 } });
 }));
 analyticsRoutes.get('/admin', authorize('Admin'), asyncHandler(async (_req, res) => {
   const [revenue, users, activeAppointments, specialties] = await Promise.all([
