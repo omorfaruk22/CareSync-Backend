@@ -7,7 +7,7 @@ import { Refund } from '../../models/Refund';
 import { Payment } from '../../models/Payment';
 import { User } from '../../models/User';
 import { authenticate, authorize } from '../../middlewares/auth';
-import { gatewayConfig, gatewayHost, verifyPayment, reconcilePayment } from './gateway';
+import { gatewayConfig, gatewayHost, gatewayFetch, verifyPayment, reconcilePayment } from './gateway';
 import { paymentGatewayResponseKind } from './diagnostics';
 import { env } from '../../config/env';
 import { asyncHandler, HttpError, ok } from '../../utils/http';
@@ -47,7 +47,7 @@ paymentRoutes.post('/initialize', authorize('User'), asyncHandler(async (req, re
   let response: any;
   let failure: 'network' | 'http_error' | 'invalid_json' | 'rejected' | 'invalid_response' | 'invalid_url' = 'network';
   try {
-    const remote = await fetch(`${gatewayHost()}/gwprocess/v4/api.php`, { method: 'POST', body: form, signal: AbortSignal.timeout(10000) });
+    const remote = await gatewayFetch(`${gatewayHost()}/gwprocess/v4/api.php`, { method: 'POST', body: form, signal: AbortSignal.timeout(10000) });
     failure = 'http_error';
     if (!remote.ok) throw new Error('Gateway unavailable');
     failure = 'invalid_json';
