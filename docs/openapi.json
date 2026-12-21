@@ -3932,6 +3932,57 @@
             }
           }
         ]
+      },
+      "delete": {
+        "summary": "Deactivate department without deleting references (admin)",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "delete_api_admin_departments_id",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ]
       }
     },
     "/api/admin/clinics/{id}": {
@@ -4089,6 +4140,45 @@
         "tags": [
           "admin"
         ]
+      },
+      "get": {
+        "summary": "List all active and inactive departments (admin)",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get_api_admin_departments",
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/admin/clinics": {
@@ -4176,7 +4266,7 @@
     },
     "/api/ai/history": {
       "get": {
-        "summary": "Get current patient’s unexpired chat turns",
+        "summary": "Get current patient\u2019s unexpired chat turns",
         "security": [
           {
             "bearerAuth": []
@@ -4184,7 +4274,14 @@
         ],
         "responses": {
           "200": {
-            "description": "At most 100 turns, ordered oldest first"
+            "description": "At most 100 turns, ordered oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "401": {
             "description": "Authentication required"
@@ -4192,7 +4289,11 @@
           "403": {
             "description": "Patient role required"
           }
-        }
+        },
+        "operationId": "get_api_ai_history",
+        "tags": [
+          "ai"
+        ]
       },
       "post": {
         "summary": "Save one chat turn for 30 minutes",
@@ -4237,7 +4338,14 @@
         },
         "responses": {
           "200": {
-            "description": "Saved or already present"
+            "description": "Saved or already present",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -4248,10 +4356,14 @@
           "403": {
             "description": "Patient role required"
           }
-        }
+        },
+        "operationId": "post_api_ai_history",
+        "tags": [
+          "ai"
+        ]
       },
       "delete": {
-        "summary": "Delete current patient’s chat history",
+        "summary": "Delete current patient\u2019s chat history",
         "security": [
           {
             "bearerAuth": []
@@ -4259,7 +4371,14 @@
         ],
         "responses": {
           "200": {
-            "description": "History deleted"
+            "description": "History deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
           },
           "401": {
             "description": "Authentication required"
@@ -4267,7 +4386,11 @@
           "403": {
             "description": "Patient role required"
           }
-        }
+        },
+        "operationId": "delete_api_ai_history",
+        "tags": [
+          "ai"
+        ]
       }
     }
   }
