@@ -12,6 +12,7 @@ import { userRoutes } from './modules/users/routes';
 import { auditRoutes } from './modules/audit/routes';
 import { refundRoutes } from './modules/refunds/routes';
 import { aiRoutes } from './modules/ai/routes';
+import { aiHistoryRoutes } from './modules/ai/history';
 import { paymentRoutes } from './modules/payments/routes';
 import { analyticsRoutes } from './modules/analytics/routes';
 import { recordRoutes } from './modules/records/routes';
@@ -50,6 +51,7 @@ app.get('/ready', async (_req, res) => {
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false }), authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/ai/history', aiHistoryRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/refunds', refundRoutes);
