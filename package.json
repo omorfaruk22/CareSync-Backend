@@ -12,7 +12,9 @@
     "seed:bogura-reference": "tsx src/scripts/seed-bogura-reference.ts",
     "seed:test-doctor": "tsx src/scripts/seed-test-doctor.ts",
     "seed:test-patient": "tsx src/scripts/seed-test-patient.ts",
-    "probe:payment": "node dist/scripts/sandbox-probe-server.js"
+    "probe:payment": "node dist/scripts/sandbox-probe-server.js",
+    "seed:four-test-doctors": "tsx src/scripts/seed-four-test-doctors.ts",
+    "remove:bogura-demo-doctors": "tsx src/scripts/remove-bogura-demo-doctors.ts"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",
