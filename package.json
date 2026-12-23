@@ -14,7 +14,8 @@
     "seed:test-patient": "tsx src/scripts/seed-test-patient.ts",
     "probe:payment": "node dist/scripts/sandbox-probe-server.js",
     "seed:four-test-doctors": "tsx src/scripts/seed-four-test-doctors.ts",
-    "remove:bogura-demo-doctors": "tsx src/scripts/remove-bogura-demo-doctors.ts"
+    "remove:bogura-demo-doctors": "tsx src/scripts/remove-bogura-demo-doctors.ts",
+    "seed:test-slots": "tsx src/scripts/add-test-doctor-slots.ts"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",
