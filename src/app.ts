@@ -24,6 +24,7 @@ import { contactRoutes } from './modules/contact/routes';
 import { doctorRoutes } from './modules/doctors/routes';
 import { departmentRoutes } from './modules/departments/routes';
 import { clinicRoutes } from './modules/clinics/routes';
+import { wishlistRoutes } from './modules/wishlist/routes';
 import { adminRoutes } from './modules/admin/routes';
 import { errorHandler } from './utils/http';
 
@@ -66,5 +67,6 @@ app.use('/api/doctors', doctorRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/clinics', clinicRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/wishlist', wishlistRoutes);
 app.use((_req, res) => res.status(404).json({ success: false, message: 'Route not found' }));
 app.use(errorHandler);

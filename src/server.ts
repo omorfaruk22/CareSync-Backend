@@ -17,11 +17,12 @@ import { Refund } from './models/Refund';
 import { Prescription } from './models/Prescription';
 import { Review } from './models/Review';
 import { app } from './app';
+import { Wishlist } from './models/Wishlist';
 
 async function main() {
   await mongoose.connect(env.MONGODB_URI);
   // Do not accept traffic before critical uniqueness indexes have been created.
-  await Promise.all([User, Doctor, Department, Slot, Appointment, Payment, Refund, Prescription, Review, AiChatTurn, AuditEvent, SymptomLog, Ticket, Clinic].map(model => model.createIndexes()));
+  await Promise.all([User, Doctor, Department, Slot, Appointment, Payment, Refund, Prescription, Review, AiChatTurn, AuditEvent, SymptomLog, Ticket, Clinic, Wishlist].map(model => model.createIndexes()));
   const stopExpiry = startExpiryWorker();
   const server = app.listen(env.PORT, '0.0.0.0', () => {
     console.log(`CareSync listening on ${env.PORT}`);
