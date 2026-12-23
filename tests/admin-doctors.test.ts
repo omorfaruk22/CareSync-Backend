@@ -45,6 +45,16 @@ describe('admin doctor management', () => {
     expect(create).toHaveBeenCalledWith([expect.objectContaining({ user: operatorId, verification: 'pending' })], { session });
     expect(session.endSession).toHaveBeenCalled();
   });
+  it('allows admins to omit license URLs but keeps the application pending', async () => {
+    auth('Admin'); transaction(); vi.spyOn(User, 'findOneAndUpdate').mockResolvedValue({ _id: operatorId } as never);
+    vi.spyOn(Department, 'exists').mockReturnValue(query({ _id: id }) as never);
+    vi.spyOn(Doctor, 'exists').mockReturnValue(query(null) as never);
+    const create = vi.spyOn(Doctor, 'create').mockResolvedValue([{ _id: id, verification: 'pending' }] as never);
+    const { licenseDocuments: _unused, ...withoutDocuments } = body;
+    const res = await request(app).post('/api/admin/doctors').set(bearer).send(withoutDocuments);
+    expect(res.status).toBe(201);
+    expect(create).toHaveBeenCalledWith([expect.objectContaining({ verification: 'pending' })], expect.anything());
+  });
   it('rejects unavailable operators and client-supplied verification', async () => {
     auth('Admin'); transaction();
     vi.spyOn(User, 'findOneAndUpdate').mockResolvedValue(null as never);
@@ -83,6 +93,13 @@ describe('admin doctor management', () => {
     expect(res.status).toBe(200);
     expect(update).toHaveBeenCalledWith(id, { $set: { verification: 'rejected' } }, { new: true, runValidators: true });
     expect((await request(app).delete('/api/admin/doctors/invalid').set(bearer)).status).toBe(400);
+  });
+  it('filters by a validated verification status on the server', async () => {
+    auth('Admin'); const chain: any = {}; chain.populate = vi.fn(() => chain); chain.sort = vi.fn(() => chain); chain.skip = vi.fn(() => chain); chain.limit = vi.fn().mockResolvedValue([]);
+    const find = vi.spyOn(Doctor, 'find').mockReturnValue(chain); const count = vi.spyOn(Doctor, 'countDocuments').mockResolvedValue(0 as never);
+    expect((await request(app).get('/api/admin/doctors?status=pending').set(bearer)).status).toBe(200);
+    expect(find).toHaveBeenCalledWith({ verification: 'pending' }); expect(count).toHaveBeenCalledWith({ verification: 'pending' });
+    expect((await request(app).get('/api/admin/doctors?status=other').set(bearer)).status).toBe(400);
   });
   it('lists all statuses with bounded pagination', async () => {
     auth('Admin');

@@ -15,12 +15,15 @@ export const adminRoutes = Router();
 adminRoutes.use(authenticate, authorize('Admin'));
 // Profile creation links to an existing active operator; it never creates credentials or auto-verifies a doctor.
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
-const adminDoctorCreate = doctorProfileSchema.extend({ operatorId: objectId });
+// Admin-entered applications may omit documents; they remain pending review.
+const adminDoctorProfile = doctorProfileSchema.extend({ licenseDocuments: z.array(z.string().url().max(2048)).max(20).optional() });
+const adminDoctorCreate = adminDoctorProfile.extend({ operatorId: objectId });
 adminRoutes.get('/doctors', asyncHandler(async (req, res) => {
-  const query = z.object({ page: z.coerce.number().int().min(1).max(100000).default(1), limit: z.coerce.number().int().min(1).max(100).default(20) }).strict().parse(req.query);
+  const query = z.object({ page: z.coerce.number().int().min(1).max(100000).default(1), limit: z.coerce.number().int().min(1).max(100).default(20), status: z.enum(['pending','verified','rejected']).optional() }).strict().parse(req.query);
+  const filter = query.status ? { verification: query.status } : {};
   const [doctors, total] = await Promise.all([
-    Doctor.find().populate('user', 'name email status').populate('department', 'name').sort({ createdAt: -1, _id: 1 }).skip((query.page - 1) * query.limit).limit(query.limit),
-    Doctor.countDocuments(),
+    Doctor.find(filter).populate('user', 'name email status').populate('department', 'name').sort({ createdAt: -1, _id: 1 }).skip((query.page - 1) * query.limit).limit(query.limit),
+    Doctor.countDocuments(filter),
   ]);
   return ok(res, { doctors, pagination: { total, page: query.page, pageSize: query.limit, totalPages: Math.ceil(total / query.limit) } });
 }));
@@ -40,7 +43,7 @@ adminRoutes.post('/doctors', asyncHandler(async (req, res) => {
 }));
 adminRoutes.patch('/doctors/:id', asyncHandler(async (req, res) => {
   const doctorId = objectId.parse(req.params.id);
-  const changes = doctorProfileSchema.partial().refine(v => Object.keys(v).length > 0).parse(req.body);
+  const changes = adminDoctorProfile.partial().refine(v => Object.keys(v).length > 0).parse(req.body);
   if (changes.department && !await Department.exists({ _id: changes.department, active: true })) throw new HttpError(400, 'Active department required');
   // Even an admin edit requires fresh verification; never permit verification or user changes here.
   const doctor = await Doctor.findByIdAndUpdate(doctorId, { $set: { ...changes, verification: 'pending' } }, { new: true, runValidators: true });
