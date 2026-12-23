@@ -9,4 +9,5 @@ const schema = new Schema({
   status: { type: String, enum: ['available', 'reserved'], default: 'available', required: true }
 }, { timestamps: true });
 schema.index({ doctor: 1, startAt: 1, endAt: 1 });
+schema.index({ doctor: 1, status: 1, startAt: 1 });
 export const Slot = model('Slot', schema);

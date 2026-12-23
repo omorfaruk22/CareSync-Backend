@@ -25,6 +25,10 @@ describe('security boundaries', () => {
     expect((await request(app).get('/api/admin/users')).status).toBe(401);
     expect((await request(app).get('/api/admin/users').set('Authorization', 'Bearer fake')).status).toBe(401);
   });
+  it('rejects expired tokens', async () => {
+    const expired = jwt.sign({}, process.env.JWT_SECRET!, { subject: id, expiresIn: -1 });
+    expect((await request(app).get('/api/admin/users').set('Authorization', `Bearer ${expired}`)).status).toBe(401);
+  });
   for (const role of ['User', 'Operator']) it(`rejects ${role} from admin routes`, async () => {
     vi.spyOn(User, 'findById').mockResolvedValue({ _id: id, role, status: 'active' } as never);
     expect((await request(app).get('/api/admin/users').set('Authorization', `Bearer ${token()}`)).status).toBe(403);
