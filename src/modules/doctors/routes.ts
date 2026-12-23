@@ -8,7 +8,7 @@ import { asyncHandler, HttpError, ok } from '../../utils/http';
 
 export const doctorRoutes = Router();
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
-const profile = z.object({ professionalName: z.string().trim().min(1).max(120), department: objectId, qualifications: z.array(z.string().min(1).max(200)).max(20), registrationNumber: z.string().min(1).max(100), licenseDocuments: z.array(z.string().url().max(2048)).min(1).max(20), location: z.string().trim().min(1).max(200), consultationFee: z.number().min(0).max(10000000), biography: z.string().max(5000).optional(), experience: z.number().min(0).max(100).optional() }).strict();
+export const doctorProfileSchema = z.object({ professionalName: z.string().trim().min(1).max(120), department: objectId, qualifications: z.array(z.string().min(1).max(200)).max(20), registrationNumber: z.string().min(1).max(100), licenseDocuments: z.array(z.string().url().max(2048)).min(1).max(20), location: z.string().trim().min(1).max(200), consultationFee: z.number().min(0).max(10000000), biography: z.string().max(5000).optional(), experience: z.number().min(0).max(100).optional() }).strict();
 doctorRoutes.get('/', asyncHandler(async (req, res) => {
   const query = z.object({ department: objectId.optional(), location: z.string().trim().min(1).max(100).optional(), search: z.string().trim().min(1).max(100).optional(), minFee: z.coerce.number().min(0).optional(), maxFee: z.coerce.number().min(0).optional(), page: z.coerce.number().int().min(1).max(100000).default(1), limit: z.coerce.number().int().min(1).max(100).default(10), sort: z.enum(['rating','fee_asc','fee_desc','name','newest']).default('rating') }).strict().parse(req.query);
   if (query.minFee !== undefined && query.maxFee !== undefined && query.minFee > query.maxFee) throw new HttpError(400, 'Minimum fee cannot exceed maximum fee');
@@ -22,13 +22,13 @@ doctorRoutes.get('/', asyncHandler(async (req, res) => {
   return ok(res, { doctors, pagination: { total, page: query.page, pageSize: query.limit, totalPages: Math.ceil(total / query.limit) } });
 }));
 doctorRoutes.post('/', authenticate, authorize('Operator'), asyncHandler(async (req, res) => {
-  const body = profile.parse(req.body);
+  const body = doctorProfileSchema.parse(req.body);
   if (!await Department.exists({ _id: body.department, active: true })) throw new HttpError(400, 'Active department required');
   const doctor = await Doctor.create({ ...body, user: req.identity!.id });
   return ok(res, { id: doctor._id, verification: doctor.verification }, 'Doctor application submitted', 201);
 }));
 doctorRoutes.patch('/me', authenticate, authorize('Operator'), asyncHandler(async (req, res) => {
-  const body = profile.partial().parse(req.body);
+  const body = doctorProfileSchema.partial().parse(req.body);
   if (body.department && !await Department.exists({ _id: body.department, active: true })) throw new HttpError(400, 'Active department required');
   // Changes require renewed review; never permit self-verification.
   const doctor = await Doctor.findOneAndUpdate({ user: req.identity!.id }, { ...body, verification: 'pending' }, { new: true, runValidators: true });

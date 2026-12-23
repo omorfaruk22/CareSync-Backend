@@ -20,6 +20,11 @@ describe('specialist compound search', () => {
     expect(chain.skip).toHaveBeenCalledWith(4); expect(chain.limit).toHaveBeenCalledWith(4);
     expect(response.body.data.pagination).toEqual({ total: 11, page: 2, pageSize: 4, totalPages: 3 });
   });
+  it.each([{ page: 0 }, { limit: 101 }, { sort: 'unknown' }, { department: 'not-an-id' }, { minFee: -1 }, { location: { $ne: 'x' } }])('rejects invalid or operator-shaped filter %o', async (query) => {
+    const find = vi.spyOn(Doctor, 'find');
+    expect((await request(app).get('/api/doctors').query(query)).status).toBe(400);
+    expect(find).not.toHaveBeenCalled();
+  });
   it('rejects an inverted fee range before searching', async () => {
     const find = vi.spyOn(Doctor, 'find');
     const response = await request(app).get('/api/doctors').query({ minFee: 1000, maxFee: 100 });

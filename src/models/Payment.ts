@@ -5,6 +5,7 @@ const schema = new Schema({
   patient: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   amount: { type: Number, required: true }, currency: { type: String, default: 'BDT' }, gateway: { type: String, default: 'SSLCommerz' },
   active: { type: Boolean, default: true, required: true },
+  bookingReferenceEchoRequired: { type: Boolean, default: false, select: false },
   status: { type: String, enum: ['Paid','Unpaid'], default: 'Unpaid' },
   gatewayState: { type: String, enum: ['initializing','initiated','failed','cancelled','verified'], default: 'initializing' },
   bankTransactionId: { type: String, select: false },

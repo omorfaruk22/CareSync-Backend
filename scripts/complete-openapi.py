@@ -25,6 +25,16 @@ role=enum('User','Operator')
 for path,summary,security in [('/ready','Database readiness',False),('/api/users/{id}','Get own profile or admin-accessible user',True),('/api/doctors/{id}','Get a verified doctor',False),('/api/departments/{id}','Get active department',False),('/api/clinics/{id}','Get active clinic',False),('/api/doctors/me','Get own doctor profile',True),('/api/prescriptions/appointment/{appointmentId}','Get own consultation prescription',True),('/api/audit/mine','Get own health-data access events',True),('/api/audit','Get audit events (admin)',True),('/api/admin/users','List users (admin)',True)]:simple(path,'get',summary,security)
 for path,summary in [('/api/doctors/me','Update own doctor application'),('/api/prescriptions/{id}','Update own unissued prescription draft'),('/api/appointments/{id}/attendance','Mark consultation attendance'),('/api/admin/users/{id}','Update user role or status (admin)'),('/api/admin/doctors/{id}/verification','Update doctor verification (admin)'),('/api/admin/departments/{id}','Update department (admin)'),('/api/admin/clinics/{id}','Update clinic (admin)')]:simple(path,'patch',summary)
 for path,summary in [('/api/admin/departments','Create department (admin)'),('/api/admin/clinics','Create clinic (admin)')]:simple(path,'post',summary)
+simple('/api/admin/doctors','get','List doctor profiles including pending and removed (admin)')
+simple('/api/admin/doctors','post','Create a pending doctor profile for an existing active operator (admin)')
+paths['/api/admin/doctors']['post']['responses']['201']={'description':'Pending profile created'}
+del paths['/api/admin/doctors']['post']['responses']['200']
+simple('/api/admin/doctors/{id}','patch','Edit a doctor profile and require renewed verification (admin)')
+simple('/api/admin/doctors/{id}','delete','Remove doctor from public listing while retaining history (admin)')
+simple('/api/wishlist','get','List the authenticated patient wishlist')
+simple('/api/wishlist','post','Save a verified specialist to the authenticated patient wishlist')
+simple('/api/wishlist/{doctorId}','delete','Remove a specialist from the authenticated patient wishlist')
+simple('/api/payments/{id}/invoice','get','Get verified invoice data for the owning patient or admin')
 simple('/api/admin/departments','get','List all active and inactive departments (admin)')
 simple('/api/admin/departments/{id}','delete','Deactivate department without deleting references (admin)')
 field('/api/auth/register','post',{'name':string,'email':email,'password':{'type':'string','minLength':6,'maxLength':72,'description':'At least one uppercase and lowercase character; maximum 72 UTF-8 bytes.'},'role':role,'avatar':url},['name','email','password','role'])
@@ -34,6 +44,13 @@ field('/api/users/me','patch',{'name':string,'bio':string,'phone':string,'avatar
 profile={'professionalName':string,'department':objid,'qualifications':{'type':'array','items':string},'registrationNumber':string,'licenseDocuments':{'type':'array','items':url,'minItems':1},'location':string,'consultationFee':{'type':'number','minimum':0},'biography':string,'experience':{'type':'number','minimum':0}}
 field('/api/doctors','post',profile,['professionalName','department','qualifications','registrationNumber','licenseDocuments','location','consultationFee'])
 field('/api/doctors/me','patch',profile)
+admin_profile={**profile,'licenseDocuments':{'type':'array','items':url,'maxItems':20,'description':'Optional; omission does not imply verified credentials.'}}
+field('/api/admin/doctors','post',{'operatorId':objid,**admin_profile},['operatorId','professionalName','department','qualifications','registrationNumber','location','consultationFee'])
+field('/api/admin/doctors/{id}','patch',admin_profile)
+field('/api/wishlist','post',{'doctorId':objid},['doctorId'])
+addparam('/api/admin/doctors','get','status',schema=enum('pending','verified','rejected'))
+for name in ['page','limit']:addparam('/api/wishlist','get',name,schema={'type':'integer','minimum':1,'maximum':100 if name=='limit' else 100000})
+for name in ['page','limit']:addparam('/api/admin/doctors','get',name,schema={'type':'integer','minimum':1,'maximum':100 if name=='limit' else 100000})
 slot={'startAt':{'type':'string','format':'date-time','description':'ISO 8601 with timezone'},'endAt':{'type':'string','format':'date-time'},'fee':{'type':'number','minimum':0},'mode':enum('In-Person','Online')}
 for method,path in [('post','/api/slots'),('patch','/api/slots/{id}')]:field(path,method,slot,slot)
 addparam('/api/slots/available','get','doctor',schema=objid,required=True)
