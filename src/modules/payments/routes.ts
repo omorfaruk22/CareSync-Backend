@@ -6,6 +6,7 @@ import { Appointment } from '../../models/Appointment';
 import { Refund } from '../../models/Refund';
 import { Payment } from '../../models/Payment';
 import { User } from '../../models/User';
+import { Doctor } from '../../models/Doctor';
 import { authenticate, authorize } from '../../middlewares/auth';
 import { gatewayConfig, gatewayHost, gatewayFetch, verifyPayment, reconcilePayment } from './gateway';
 import { paymentGatewayResponseKind } from './diagnostics';
@@ -41,9 +42,9 @@ paymentRoutes.post('/initialize', authorize('User'), asyncHandler(async (req, re
     const appt = await Appointment.findOneAndUpdate({ _id: appointmentId, patient: req.identity!.id, status: 'Pending', paymentStatus: 'Unpaid', appointmentDate: { $gt: new Date() }, paymentLocked: { $ne: true }, $or: [{ reservationExpiresAt: { $gt: new Date() } }, { reservationExpiresAt: { $exists: false }, createdAt: { $gt: new Date(Date.now() - env.BOOKING_HOLD_MINUTES * 60000) } }] }, { paymentLocked: true }, { new: true, session });
     if (!appt) throw new HttpError(409, 'Appointment cannot be paid or payment already started');
     if (appt.amount <= 0) throw new HttpError(400, 'Gateway requires a positive amount');
-    [payment] = await Payment.create([{ transactionId: `CS${randomBytes(12).toString('hex')}`, bookingReference: appt.bookingReference, appointment: appt._id, patient: appt.patient, amount: appt.amount }], { session });
+    [payment] = await Payment.create([{ transactionId: `CS${randomBytes(12).toString('hex')}`, bookingReference: appt.bookingReference, appointment: appt._id, patient: appt.patient, amount: appt.amount, bookingReferenceEchoRequired: true }], { session });
   }); } finally { await session.endSession(); }
-  const form = new URLSearchParams({ store_id: c.store, store_passwd: c.password, total_amount: String(payment.amount), currency: 'BDT', tran_id: payment.transactionId, success_url: `${c.base}/api/payments/success`, fail_url: `${c.base}/api/payments/fail`, cancel_url: `${c.base}/api/payments/cancel`, ipn_url: `${c.base}/api/payments/ipn`, shipping_method: 'NO', product_name: 'Medical consultation', product_category: 'Service', product_profile: 'general', cus_name: String(user.name), cus_email: String(user.email), cus_add1: 'Not provided', cus_city: 'Not provided', cus_country: 'Bangladesh', cus_phone: String(user.phone || 'Not provided') });
+  const form = new URLSearchParams({ store_id: c.store, store_passwd: c.password, total_amount: String(payment.amount), currency: 'BDT', tran_id: payment.transactionId, value_a: payment.bookingReference, success_url: `${c.base}/api/payments/success`, fail_url: `${c.base}/api/payments/fail`, cancel_url: `${c.base}/api/payments/cancel`, ipn_url: `${c.base}/api/payments/ipn`, shipping_method: 'NO', product_name: 'Medical consultation', product_category: 'Service', product_profile: 'general', cus_name: String(user.name), cus_email: String(user.email), cus_add1: 'Not provided', cus_city: 'Not provided', cus_country: 'Bangladesh', cus_phone: String(user.phone || 'Not provided') });
   let response: any;
   let failure: 'network' | 'http_error' | 'invalid_json' | 'rejected' | 'invalid_response' | 'invalid_url' = 'network';
   try {
@@ -63,6 +64,32 @@ paymentRoutes.post('/initialize', authorize('User'), asyncHandler(async (req, re
   return ok(res, { transactionId: payment.transactionId, gatewayUrl: response.GatewayPageURL }, 'Payment initialized');
 }));
 paymentRoutes.get('/mine', authorize('User'), asyncHandler(async (req, res) => ok(res, await Payment.find({ patient: req.identity!.id }).sort({ createdAt: -1 }).limit(200))));
+// Invoice data is derived from the verified payment and booking, never from browser-supplied details.
+paymentRoutes.get('/:id/invoice', authorize('User', 'Admin'), asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const paymentId = id.parse(req.params.id);
+  const filter: Record<string, unknown> = { _id: paymentId, status: 'Paid', gatewayState: 'verified' };
+  if (req.identity!.role === 'User') filter.patient = req.identity!.id;
+  const payment = await Payment.findOne(filter);
+  if (!payment) throw new HttpError(404, 'Verified payment not found');
+  const appointment = await Appointment.findOne({ _id: payment.appointment, patient: payment.patient, bookingReference: payment.bookingReference, paymentStatus: 'Paid' });
+  if (!appointment || !payment.paidAt || payment.currency !== 'BDT' || !Number.isFinite(payment.amount) || payment.amount !== appointment.amount) throw new HttpError(409, 'Invoice requires payment reconciliation');
+  const [patient, doctor, refund] = await Promise.all([
+    User.findById(payment.patient).select('name email'),
+    Doctor.findById(appointment.doctor).select('professionalName registrationNumber department').populate('department', 'name'),
+    Refund.findOne({ payment: payment._id }).select('amount status refundedAt'),
+  ]);
+  if (!patient || !doctor) throw new HttpError(409, 'Invoice details unavailable');
+  return ok(res, {
+    bookingReference: payment.bookingReference,
+    patient: { name: patient.name, email: patient.email },
+    doctor: { name: doctor.professionalName, registrationNumber: doctor.registrationNumber, department: doctor.department },
+    appointment: { date: appointment.appointmentDate, mode: appointment.mode, status: appointment.status },
+    fee: { consultation: payment.amount, total: payment.amount, currency: payment.currency },
+    payment: { transactionId: payment.transactionId, status: payment.status, paidAt: payment.paidAt },
+    refund: refund ? { amount: refund.amount, status: refund.status, refundedAt: refund.refundedAt } : null,
+  });
+}));
 paymentRoutes.get('/:id/receipt', authorize('User'), asyncHandler(async (req, res) => {
   const payment = await Payment.findOne({ _id: id.parse(req.params.id), patient: req.identity!.id, status: 'Paid' });
   if (!payment) throw new HttpError(404, 'Paid receipt not found');
