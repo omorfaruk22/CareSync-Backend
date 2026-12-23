@@ -36,7 +36,7 @@ refundRoutes.post('/', authorize('Admin'), asyncHandler(async (req, res) => {
     throw new HttpError(502, 'Refund outcome unknown; contact gateway support before retrying');
   }
   const status = String(response?.status || '').toLowerCase();
-  const accepted = response?.APIConnect === 'DONE' && ['success', 'processing'].includes(status);
+  const accepted = response?.APIConnect === 'DONE' && response?.bank_tran_id === bankId && ['success', 'processing'].includes(status);
   const reference = typeof response?.refund_ref_id === 'string' && response.refund_ref_id.length <= 255 ? response.refund_ref_id : undefined;
   if (!accepted || !reference) {
     await Refund.updateOne({ _id: item._id, status: 'initiating' }, { status: 'unknown' });
@@ -52,7 +52,7 @@ refundRoutes.post('/:id/sync', authorize('Admin'), asyncHandler(async (req, res)
   if (!item.gatewayReference || item.status !== 'processing') throw new HttpError(409, 'Refund requires manual gateway review');
   const c = gatewayConfig();
   const data = await providerGet('/validator/api/merchantTransIDvalidationAPI.php', new URLSearchParams({ store_id: c.store, store_passwd: c.password, refund_ref_id: item.gatewayReference, format: 'json', v: '1' }));
-  if (data?.APIConnect !== 'DONE') throw new HttpError(502, 'Gateway could not confirm refund status');
+  if (data?.APIConnect !== 'DONE' || data?.refund_ref_id !== item.gatewayReference) throw new HttpError(502, 'Gateway could not confirm refund status');
   const status = String(data.status || '').toLowerCase();
   if (status === 'processing') return ok(res, { id: item._id, status: 'processing' }, 'Refund remains in progress');
   if (status !== 'refunded') throw new HttpError(409, 'Refund status requires manual gateway review');
